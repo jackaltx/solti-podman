@@ -16,7 +16,6 @@
 - name: Set XDG_RUNTIME_DIR
   set_fact:
     xdg_runtime_dir: "/run/user/{{real_user_uid}}"
-    xdg_runtime_dir_selinux: "/var/run/user/{{real_user_uid}}"
 
 - name: Check rootless Podman socket exists
   ansible.builtin.stat:
@@ -29,6 +28,26 @@
 - name: Configure SELinux for Podman socket access
   when: ansible_facts['selinux']['status'] == "enabled"
   block:
+    # SELinux policies treat /run and /var/run as equivalent, but the direction varies
+    # by release. semanage rejects rules written against the aliased path:
+    #   "/run /var/run" -> rules must use /var/run (older policies)
+    #   "/var/run /run" -> rules must use /run (e.g. Fedora 45)
+    - name: Check whether SELinux policy maps /run to /var/run
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -qE
+          - '^/run[[:space:]]+/var/run([[:space:]]|$)'
+          - "/etc/selinux/{{ ansible_facts['selinux']['type'] }}/contexts/files/file_contexts.subs_dist"
+      register: selinux_run_alias
+      changed_when: false
+      failed_when: selinux_run_alias.rc not in [0, 1]
+      check_mode: false
+
+    - name: Set SELinux path for the Podman socket
+      ansible.builtin.set_fact:
+        xdg_runtime_dir_selinux: "{{ '/var/run' if selinux_run_alias.rc == 0 else '/run' }}/user/{{ real_user_uid }}"
+
     - name: Add persistent SELinux file context for Podman socket
       community.general.sefcontext:
         target: "{{xdg_runtime_dir_selinux}}/podman/podman.sock"
