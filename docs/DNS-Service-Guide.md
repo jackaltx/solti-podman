@@ -50,7 +50,7 @@ curl -H "Authorization: Bearer $LINODE_TOKEN" \
 
 ```bash
 # Check if collection installed and token set
-./manage-svc.sh -i inventory/podma.yml dns_service prepare
+./svc-manage.sh -i inventory/podma.yml dns_service prepare
 ```
 
 ### Deploy (Create DNS Records)
@@ -58,7 +58,7 @@ curl -H "Authorization: Bearer $LINODE_TOKEN" \
 ```bash
 # Create CNAME records for all services on podma
 source ~/.secrets/LabProvision
-./manage-svc.sh -i inventory/podma.yml dns_service deploy
+./svc-manage.sh -i inventory/podma.yml dns_service deploy
 ```
 
 **What this does**:
@@ -72,13 +72,13 @@ source ~/.secrets/LabProvision
 After adding new services, sync DNS without full deploy:
 
 ```bash
-./svc-exec.sh -i inventory/podma.yml dns_service sync
+./svc-manage.sh -i inventory/podma.yml dns_service sync
 ```
 
 ### Verify (Check Propagation)
 
 ```bash
-./svc-exec.sh -i inventory/podma.yml dns_service verify
+./svc-manage.sh -i inventory/podma.yml dns_service verify
 ```
 
 **Output example**:
@@ -97,7 +97,7 @@ mattermost-test.a0a0.org → podma.a0a0.org
 ### Remove (Delete DNS Records)
 
 ```bash
-./manage-svc.sh -i inventory/podma.yml dns_service remove
+./svc-manage.sh -i inventory/podma.yml dns_service remove
 ```
 
 **Warning**: This deletes ALL CNAME records for services on the target host.
@@ -109,15 +109,15 @@ mattermost-test.a0a0.org → podma.a0a0.org
 source ~/.secrets/LabProvision
 
 # 2. Deploy services on podma
-./manage-svc.sh -i inventory/podma.yml -h podma redis deploy
-./manage-svc.sh -i inventory/podma.yml -h podma elasticsearch deploy
-./manage-svc.sh -i inventory/podma.yml -h podma traefik deploy
+./svc-manage.sh -i inventory/podma.yml -h podma redis deploy
+./svc-manage.sh -i inventory/podma.yml -h podma elasticsearch deploy
+./svc-manage.sh -i inventory/podma.yml -h podma traefik deploy
 
 # 3. Create DNS records
-./manage-svc.sh -i inventory/podma.yml dns_service deploy
+./svc-manage.sh -i inventory/podma.yml dns_service deploy
 
 # 4. Verify DNS
-./svc-exec.sh -i inventory/podma.yml dns_service verify
+./svc-manage.sh -i inventory/podma.yml dns_service verify
 
 # 5. Test service URLs (after DNS propagates)
 curl https://redis-ui-test.a0a0.org:8080
@@ -202,7 +202,7 @@ redis_svc:
 dig redis-ui-test.a0a0.org CNAME @1.1.1.1
 
 # Wait 60 seconds (TTL) and retry
-./svc-exec.sh -i inventory/podma.yml dns_service verify
+./svc-manage.sh -i inventory/podma.yml dns_service verify
 ```
 
 ### Test Linode API directly
@@ -226,13 +226,13 @@ curl -H "Authorization: Bearer $LINODE_TOKEN" \
 ### Custom TTL
 
 ```bash
-./manage-svc.sh -i inventory/podma.yml dns_service deploy -e dns_ttl=300
+./svc-manage.sh -i inventory/podma.yml dns_service deploy -e dns_ttl=300
 ```
 
 ### Debug Mode
 
 ```bash
-./svc-exec.sh -i inventory/podma.yml dns_service sync -e dns_debug=true
+./svc-manage.sh -i inventory/podma.yml dns_service sync -e dns_debug=true
 ```
 
 ### Dry Run (Check Mode)
@@ -248,7 +248,7 @@ ansible-playbook --check tmp/dns_service-deploy-*.yml
 - name: Deploy DNS records
   run: |
     source ~/.secrets/LabProvision
-    ./manage-svc.sh -i inventory/podma.yml dns_service deploy
+    ./svc-manage.sh -i inventory/podma.yml dns_service deploy
   env:
     LINODE_TOKEN: ${{ secrets.LINODE_TOKEN }}
 ```

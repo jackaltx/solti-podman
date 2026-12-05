@@ -30,7 +30,7 @@ This role deploys:
 ### 1. Prepare (one-time setup)
 
 ```bash
-./manage-svc.sh [service] prepare
+./svc-manage.sh [service] prepare
 ```
 
 Creates directories, applies SELinux contexts, and configures the system.
@@ -41,7 +41,7 @@ Creates directories, applies SELinux contexts, and configures the system.
 # Set required environment variables (if any)
 export SERVICE_PASSWORD="your_secure_password"
 
-./manage-svc.sh [service] deploy
+./svc-manage.sh [service] deploy
 ```
 
 Deploys and starts the service with all components.
@@ -49,7 +49,7 @@ Deploys and starts the service with all components.
 ### 3. Verify
 
 ```bash
-./svc-exec.sh [service] verify
+./svc-manage.sh [service] verify
 ```
 
 Runs health checks and functional tests.
@@ -137,10 +137,10 @@ podman logs --tail 50 [service]-svc
 
 ```bash
 # Preserve data
-./manage-svc.sh [service] remove
+./svc-manage.sh [service] remove
 
 # Delete all data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh [service] remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh [service] remove
 ```
 
 ## Verification
@@ -158,7 +158,7 @@ podman logs [service]-svc
 curl -I http://127.0.0.1:[PORT]
 
 # Run verification tasks
-./svc-exec.sh [service] verify
+./svc-manage.sh [service] verify
 ```
 
 ## Upgrade Management
@@ -167,7 +167,7 @@ curl -I http://127.0.0.1:[PORT]
 
 ```bash
 # Check if new container image version is available
-./svc-exec.sh [service] check_upgrade
+./svc-manage.sh [service] check_upgrade
 ```
 
 **Output when updates available:**
@@ -204,13 +204,13 @@ When updates are available:
 
 ```bash
 # 1. Remove current deployment
-./manage-svc.sh [service] remove
+./svc-manage.sh [service] remove
 
 # 2. Redeploy with latest image
-./manage-svc.sh [service] deploy
+./svc-manage.sh [service] deploy
 
 # 3. Verify new version
-./svc-exec.sh [service] verify
+./svc-manage.sh [service] verify
 ```
 
 **Note**: Data in `~/[service]-data/` persists across upgrades.
@@ -315,8 +315,8 @@ Deploy to remote hosts using specific inventory:
     [service]_port: [PORT]  # Avoid port conflicts
 
 # Deploy
-./manage-svc.sh -h podma -i inventory/podma.yml [service] prepare
-./manage-svc.sh -h podma -i inventory/podma.yml [service] deploy
+./svc-manage.sh -h podma -i inventory/podma.yml [service] prepare
+./svc-manage.sh -h podma -i inventory/podma.yml [service] deploy
 ```
 
 ## Architecture
@@ -352,7 +352,7 @@ For issues specific to this role, check:
 
 1. Container logs: `podman logs [service]-svc`
 2. Systemd logs: `journalctl --user -u [service]-pod`
-3. Verification output: `./svc-exec.sh [service] verify`
+3. Verification output: `./svc-manage.sh [service] verify`
 
 For [Service] application issues, consult the [official documentation](https://example.com).
 

@@ -4,7 +4,7 @@
 # TODO: test idempotence
 # ....................................................................................
 
-- name: manage-svc.sh script runs with sudo, but this is a non-privilege
+- name: svc-manage.sh script runs with sudo, but this is a non-privilege
   become: false
   block:
     #

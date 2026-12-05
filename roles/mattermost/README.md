@@ -37,7 +37,7 @@ export MM_DB_PASSWORD="your_secure_db_password"
 export MM_USER="admin"
 export MM_PASSWORD="your_admin_password"
 
-./manage-svc.sh mattermost prepare
+./svc-manage.sh mattermost prepare
 ```
 
 Creates directories, applies SELinux contexts, and configures the system.
@@ -45,7 +45,7 @@ Creates directories, applies SELinux contexts, and configures the system.
 ### 2. Deploy
 
 ```bash
-./manage-svc.sh mattermost deploy
+./svc-manage.sh mattermost deploy
 ```
 
 Deploys and starts PostgreSQL and Mattermost containers.
@@ -54,16 +54,16 @@ Deploys and starts PostgreSQL and Mattermost containers.
 
 ```bash
 # Initialize admin user and lock down registration
-./svc-exec.sh mattermost initialize-mattermost
+./svc-manage.sh mattermost initialize-mattermost
 
 # Verify deployment and security settings
-./svc-exec.sh mattermost verify
+./svc-manage.sh mattermost verify
 
 # Verify user configuration
-./svc-exec.sh mattermost verify-user
+./svc-manage.sh mattermost verify-user
 
 # Verify security lockdown
-./svc-exec.sh mattermost verify-security
+./svc-manage.sh mattermost verify-security
 ```
 
 Runs health checks, creates admin user, and validates security configuration.
@@ -180,10 +180,10 @@ podman logs --tail 50 mattermost-svc
 
 ```bash
 # Preserve data
-./manage-svc.sh mattermost remove
+./svc-manage.sh mattermost remove
 
 # Delete all data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh mattermost remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh mattermost remove
 ```
 
 **Warning**: `DELETE_DATA=true` permanently destroys all channels, messages, users, and configuration.
@@ -196,7 +196,7 @@ Mattermost provides three levels of verification:
 
 ```bash
 # Health and connectivity tests
-./svc-exec.sh mattermost verify
+./svc-manage.sh mattermost verify
 ```
 
 Validates:
@@ -210,7 +210,7 @@ Validates:
 
 ```bash
 # Test user creation and authentication
-./svc-exec.sh mattermost verify-user
+./svc-manage.sh mattermost verify-user
 ```
 
 Validates:
@@ -224,7 +224,7 @@ Validates:
 
 ```bash
 # Comprehensive security audit
-./svc-exec.sh mattermost verify-security
+./svc-manage.sh mattermost verify-security
 ```
 
 Validates:
@@ -255,7 +255,7 @@ podman exec -e PGPASSWORD="$MM_DB_PASSWORD" mattermost-db \
 
 ```bash
 # Check if new container image versions are available
-./svc-exec.sh mattermost check_upgrade
+./svc-manage.sh mattermost check_upgrade
 ```
 
 **Output when updates available:**
@@ -302,13 +302,13 @@ podman exec -e PGPASSWORD="$MM_DB_PASSWORD" mattermost-db \
   pg_dump -U mmuser mattermost > mattermost_backup_$(date +%Y%m%d).sql
 
 # 2. Remove current deployment
-./manage-svc.sh mattermost remove
+./svc-manage.sh mattermost remove
 
 # 3. Redeploy with latest images
-./manage-svc.sh mattermost deploy
+./svc-manage.sh mattermost deploy
 
 # 4. Verify new version
-./svc-exec.sh mattermost verify
+./svc-manage.sh mattermost verify
 ```
 
 **Note**: Data in `~/mattermost-data/` persists across upgrades. Admin user already exists, no need to re-run initialize.
@@ -507,7 +507,7 @@ systemctl --user restart mattermost-pod
 
 ```bash
 # Check if admin user exists
-./svc-exec.sh mattermost verify-user
+./svc-manage.sh mattermost verify-user
 ```
 
 **Resolution**: Admin user already created, skip initialization
@@ -534,8 +534,8 @@ curl -X POST http://localhost:8065/api/v4/users \
 **Resolution**: Re-run security initialization
 
 ```bash
-./svc-exec.sh mattermost initialize-mattermost
-./svc-exec.sh mattermost verify-security
+./svc-manage.sh mattermost initialize-mattermost
+./svc-manage.sh mattermost verify-security
 ```
 
 ### Issue: Configuration Not Persisting
@@ -580,7 +580,7 @@ ls -lan ~/mattermost-data/
 
 ```bash
 # Prepare task creates correct permissions
-./manage-svc.sh mattermost prepare
+./svc-manage.sh mattermost prepare
 
 # Manual fix if needed
 chmod -R u+rwX ~/mattermost-data/
@@ -605,10 +605,10 @@ export MM_USER="admin"
 export MM_PASSWORD="your_admin_password"
 
 # Deploy
-./manage-svc.sh -h podma -i inventory/podma.yml mattermost prepare
-./manage-svc.sh -h podma -i inventory/podma.yml mattermost deploy
-./svc-exec.sh -h podma -i inventory/podma.yml mattermost initialize-mattermost
-./svc-exec.sh -h podma -i inventory/podma.yml mattermost verify
+./svc-manage.sh -h podma -i inventory/podma.yml mattermost prepare
+./svc-manage.sh -h podma -i inventory/podma.yml mattermost deploy
+./svc-manage.sh -h podma -i inventory/podma.yml mattermost initialize-mattermost
+./svc-manage.sh -h podma -i inventory/podma.yml mattermost verify
 ```
 
 **Multi-Host Considerations**:
@@ -691,8 +691,8 @@ For issues specific to this role, check:
 
 1. Container logs: `podman logs mattermost-svc` and `podman logs mattermost-db`
 2. Systemd logs: `journalctl --user -u mattermost-pod`
-3. Verification output: `./svc-exec.sh mattermost verify`
-4. Security verification: `./svc-exec.sh mattermost verify-security`
+3. Verification output: `./svc-manage.sh mattermost verify`
+4. Security verification: `./svc-manage.sh mattermost verify-security`
 
 For Mattermost application issues, consult the [official documentation](https://docs.mattermost.com/).
 

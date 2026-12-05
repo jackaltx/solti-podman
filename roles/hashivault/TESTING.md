@@ -5,7 +5,7 @@
 ### 1. Prepare (One-time Setup)
 
 ```bash
-./manage-svc.sh hashivault prepare
+./svc-manage.sh hashivault prepare
 ```
 
 **Expected Results:**
@@ -17,7 +17,7 @@
 ### 2. Deploy Service
 
 ```bash
-./manage-svc.sh hashivault deploy
+./svc-manage.sh hashivault deploy
 ```
 
 **Expected Results:**
@@ -121,7 +121,7 @@ podman exec -e VAULT_TOKEN=$VAULT_TOKEN hashivault-svc \
 
 ```bash
 # Automated verification
-./svc-exec.sh hashivault verify
+./svc-manage.sh hashivault verify
 
 # Manual checks
 systemctl --user status hashivault-pod
@@ -175,7 +175,7 @@ cat ~/hashivault-data/logs/vault_audit.log
 
 ```bash
 # Preserve data
-./manage-svc.sh hashivault remove
+./svc-manage.sh hashivault remove
 
 # Verify removal
 systemctl --user status hashivault-pod  # Should fail
@@ -196,7 +196,7 @@ ls ~/hashivault-data/data/              # Vault data files preserved
 
 ```bash
 # WARN: This deletes unseal keys - vault will be inaccessible!
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh hashivault remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh hashivault remove
 
 # Verify complete removal
 ls ~/hashivault-data/                   # Should not exist
@@ -264,8 +264,8 @@ ss -tlnp | grep 8200
 hashivault_port: 8201
 
 # Redeploy
-./manage-svc.sh hashivault remove
-./manage-svc.sh hashivault deploy
+./svc-manage.sh hashivault remove
+./svc-manage.sh hashivault deploy
 ```
 
 ### Scenario 4: Remote Host Deployment
@@ -280,8 +280,8 @@ hashivault_svc:
     hashivault_port: 8200
 
 # Deploy
-./manage-svc.sh -h podma -i inventory/podma.yml hashivault prepare
-./manage-svc.sh -h podma -i inventory/podma.yml hashivault deploy
+./svc-manage.sh -h podma -i inventory/podma.yml hashivault prepare
+./svc-manage.sh -h podma -i inventory/podma.yml hashivault deploy
 
 # Initialize remotely (SSH to podma or use -h flag)
 ssh podma "podman exec hashivault-svc vault operator init"
@@ -413,7 +413,7 @@ curl -s http://127.0.0.1:8200/v1/sys/health | jq
 
 ```bash
 # Deploy and time until ready
-time (./manage-svc.sh hashivault deploy && \
+time (./svc-manage.sh hashivault deploy && \
   until curl -sf http://127.0.0.1:8200/v1/sys/health >/dev/null 2>&1; do sleep 1; done)
 ```
 
@@ -554,8 +554,8 @@ Before releasing updates, run complete test suite:
 
 ```bash
 # Full lifecycle test
-./manage-svc.sh hashivault prepare
-./manage-svc.sh hashivault deploy
+./svc-manage.sh hashivault prepare
+./svc-manage.sh hashivault deploy
 
 # Initialize and save keys
 podman exec hashivault-svc vault operator init > ~/vault-keys.txt
@@ -579,7 +579,7 @@ podman exec -e VAULT_TOKEN=$VAULT_TOKEN hashivault-svc \
   vault kv put secret/test data="regression test $(date)"
 
 # Verify
-./svc-exec.sh hashivault verify
+./svc-manage.sh hashivault verify
 
 # Test seal/unseal cycle
 podman exec -e VAULT_TOKEN=$VAULT_TOKEN hashivault-svc vault operator seal
@@ -587,17 +587,17 @@ podman exec -e VAULT_TOKEN=$VAULT_TOKEN hashivault-svc vault operator seal
 podman exec -e VAULT_TOKEN=$VAULT_TOKEN hashivault-svc vault kv get secret/test
 
 # Remove and verify data preservation
-./manage-svc.sh hashivault remove
+./svc-manage.sh hashivault remove
 ls ~/hashivault-data/data/  # Vault data should exist
 
 # Redeploy and unseal
-./manage-svc.sh hashivault deploy
+./svc-manage.sh hashivault deploy
 ~/unseal-vault.sh
 podman exec -e VAULT_TOKEN=$VAULT_TOKEN hashivault-svc vault kv get secret/test
 
 # Complete cleanup
 rm ~/vault-keys.txt
-DELETE_DATA=true ./manage-svc.sh hashivault remove
+DELETE_DATA=true ./svc-manage.sh hashivault remove
 ```
 
 ## Integration Testing
@@ -606,8 +606,8 @@ DELETE_DATA=true ./manage-svc.sh hashivault remove
 
 ```bash
 # Deploy both services
-./manage-svc.sh traefik deploy
-./manage-svc.sh hashivault deploy
+./svc-manage.sh traefik deploy
+./svc-manage.sh hashivault deploy
 
 # Verify Traefik routing
 curl -sk https://vault.a0a0.org:8080/v1/sys/health | jq
@@ -623,7 +623,7 @@ curl -s http://localhost:8080/api/http/routers | \
 
 ```bash
 # Deploy Mattermost
-./manage-svc.sh mattermost deploy
+./svc-manage.sh mattermost deploy
 
 # Store Mattermost credentials in Vault
 podman exec -e VAULT_TOKEN=$VAULT_TOKEN hashivault-svc \

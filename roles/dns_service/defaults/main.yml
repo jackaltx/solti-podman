@@ -11,7 +11,7 @@ dns_ttl: 60
 # Target host for CNAME records (auto-detected from inventory_hostname)
 dns_target_host: "{{ inventory_hostname }}.{{ domain }}"
 
-# Service state (managed by manage-svc.sh)
+# Service state (managed by svc-manage.sh)
 service_state: present
 
 # DNS verification settings

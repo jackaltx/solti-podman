@@ -159,7 +159,7 @@ Configure on GitHub:
 
 ## Migration from Manual Testing
 
-Current workflow uses `manage-svc.sh` + `svc-exec.sh` for manual testing.
+Current workflow uses `svc-manage.sh` + `svc-manage.sh` for manual testing.
 The molecule workflows wrap this pattern:
 
 ```yaml

@@ -30,7 +30,7 @@ This role deploys:
 ### 1. Prepare (one-time setup)
 
 ```bash
-./manage-svc.sh redis prepare
+./svc-manage.sh redis prepare
 ```
 
 Creates directories, applies SELinux contexts, and configures the system.
@@ -41,7 +41,7 @@ Creates directories, applies SELinux contexts, and configures the system.
 # Set Redis password (recommended)
 export REDIS_PASSWORD="your_secure_password"
 
-./manage-svc.sh redis deploy
+./svc-manage.sh redis deploy
 ```
 
 Deploys and starts the service with Redis server and Commander GUI.
@@ -49,7 +49,7 @@ Deploys and starts the service with Redis server and Commander GUI.
 ### 3. Verify
 
 ```bash
-./svc-exec.sh redis verify
+./svc-manage.sh redis verify
 ```
 
 Runs health checks and functional tests.
@@ -139,10 +139,10 @@ podman logs --tail 50 redis-svc
 
 ```bash
 # Preserve data
-./manage-svc.sh redis remove
+./svc-manage.sh redis remove
 
 # Delete all data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh redis remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh redis remove
 ```
 
 ## Verification
@@ -160,7 +160,7 @@ podman logs redis-svc
 podman exec redis-svc redis-cli -a $REDIS_PASSWORD ping
 
 # Run verification tasks
-./svc-exec.sh redis verify
+./svc-manage.sh redis verify
 ```
 
 ### Data Operations
@@ -183,7 +183,7 @@ podman stats redis-svc redis-gui
 
 ```bash
 # Check if new container image version is available
-./svc-exec.sh redis check_upgrade
+./svc-manage.sh redis check_upgrade
 ```
 
 **Output when updates available:**
@@ -220,13 +220,13 @@ When updates are available:
 
 ```bash
 # 1. Remove current deployment
-./manage-svc.sh redis remove
+./svc-manage.sh redis remove
 
 # 2. Redeploy with latest image
-./manage-svc.sh redis deploy
+./svc-manage.sh redis deploy
 
 # 3. Verify new version
-./svc-exec.sh redis verify
+./svc-manage.sh redis verify
 ```
 
 **Note**: Data in `~/redis-data/` persists across upgrades.
@@ -277,7 +277,7 @@ results = r.keys('test:result:*')
 
 ```bash
 # Start testing session
-./manage-svc.sh redis deploy
+./svc-manage.sh redis deploy
 
 # Run your tests (they store data in Redis)
 python run_tests.py
@@ -286,7 +286,7 @@ python run_tests.py
 open https://redis-ui.a0a0.org:8080
 
 # Clean up when done
-./manage-svc.sh redis remove
+./svc-manage.sh redis remove
 ```
 
 ### Performance Tuning
@@ -365,7 +365,7 @@ podman exec redis-svc redis-cli -a $REDIS_PASSWORD ping
 
 ```bash
 export REDIS_PASSWORD="your_secure_password"
-./manage-svc.sh redis deploy
+./svc-manage.sh redis deploy
 ```
 
 ### Issue: Memory Errors
@@ -404,8 +404,8 @@ redis_svc:
     redis_gui_port: 8081
 
 # Deploy
-./manage-svc.sh -h podma -i inventory/podma.yml redis prepare
-./manage-svc.sh -h podma -i inventory/podma.yml redis deploy
+./svc-manage.sh -h podma -i inventory/podma.yml redis prepare
+./svc-manage.sh -h podma -i inventory/podma.yml redis deploy
 ```
 
 ## Architecture
@@ -460,7 +460,7 @@ For issues specific to this role, check:
 
 1. Container logs: `podman logs redis-svc`
 2. Systemd logs: `journalctl --user -u redis-pod`
-3. Verification output: `./svc-exec.sh redis verify`
+3. Verification output: `./svc-manage.sh redis verify`
 
 For Redis application issues, consult the [official documentation](https://redis.io/docs/).
 

@@ -14,7 +14,7 @@ This role deploys:
 ### 1. Prepare (one-time setup)
 
 ```bash
-./manage-svc.sh mongodb prepare
+./svc-manage.sh mongodb prepare
 ```
 
 Creates directories and configures the system.
@@ -24,7 +24,7 @@ Creates directories and configures the system.
 ```bash
 export MONGODB_ROOT_USERNAME=admin
 export MONGODB_ROOT_PASSWORD=your-secure-password
-./manage-svc.sh mongodb deploy
+./svc-manage.sh mongodb deploy
 ```
 
 Deploys and starts MongoDB with Mongo Express GUI.
@@ -32,7 +32,7 @@ Deploys and starts MongoDB with Mongo Express GUI.
 ### 3. Verify
 
 ```bash
-./svc-exec.sh mongodb verify
+./svc-manage.sh mongodb verify
 ```
 
 Runs health checks and functional tests.
@@ -95,10 +95,10 @@ podman logs mongodb-svc
 
 ```bash
 # Preserve data
-./manage-svc.sh mongodb remove
+./svc-manage.sh mongodb remove
 
 # Delete all data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh mongodb remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh mongodb remove
 ```
 
 ## Testing
@@ -176,9 +176,9 @@ sudo firewall-cmd --list-ports
 ### Reset to clean state
 
 ```bash
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh mongodb remove
-./manage-svc.sh mongodb prepare
-MONGODB_ROOT_PASSWORD=newpass ./manage-svc.sh mongodb deploy
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh mongodb remove
+./svc-manage.sh mongodb prepare
+MONGODB_ROOT_PASSWORD=newpass ./svc-manage.sh mongodb deploy
 ```
 
 ## Security Notes

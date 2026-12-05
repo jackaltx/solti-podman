@@ -1,6 +1,6 @@
 ---
 # Clean Traefik verification - focuses on key info only
-# Usage: ./svc-exec.sh traefik verify
+# Usage: ./svc-manage.sh traefik verify
 
 - name: Check Traefik API
   ansible.builtin.uri:

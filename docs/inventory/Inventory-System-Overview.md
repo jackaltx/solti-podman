@@ -31,8 +31,8 @@ This document describes the current inventory system in solti-podman: how invent
 **Use Case**:
 
 ```bash
-./manage-svc.sh redis deploy           # Deploys to both firefly and podma
-./manage-svc.sh -h firefly redis deploy  # Targets only firefly
+./svc-manage.sh redis deploy           # Deploys to both firefly and podma
+./svc-manage.sh -h firefly redis deploy  # Targets only firefly
 ```
 
 ### Directory Inventories (Current Standard)
@@ -60,14 +60,14 @@ This document describes the current inventory system in solti-podman: how invent
 
 ```bash
 # Localhost operations
-./manage-svc.sh -i inventory/localhost.yml redis deploy
+./svc-manage.sh -i inventory/localhost.yml redis deploy
 
 # Remote host operations
-./manage-svc.sh -i inventory/padma.yml redis deploy
+./svc-manage.sh -i inventory/padma.yml redis deploy
 
 # Environment-driven selection
 export SOLTI_INVENTORY=inventory/localhost.yml
-./manage-svc.sh redis deploy
+./svc-manage.sh redis deploy
 ```
 
 ## Inventory Structure
@@ -133,35 +133,35 @@ all:
 
 ### Management Script Inventory Handling
 
-Both `manage-svc.sh` and `svc-exec.sh` support flexible inventory selection:
+Both `svc-manage.sh` and `svc-manage.sh` support flexible inventory selection:
 
 **Default Behavior**:
 
 ```bash
 # Uses ansible.cfg default (currently ./inventory.yml)
-./manage-svc.sh redis deploy
+./svc-manage.sh redis deploy
 ```
 
 **Explicit Inventory Selection**:
 
 ```bash
 # Via -i flag (highest priority)
-./manage-svc.sh -i inventory/localhost.yml redis deploy
+./svc-manage.sh -i inventory/localhost.yml redis deploy
 
 # Via environment variable (fallback)
 export SOLTI_INVENTORY=inventory/localhost.yml
-./manage-svc.sh redis deploy
+./svc-manage.sh redis deploy
 ```
 
 **Host Targeting**:
 
 ```bash
 # Target specific host within inventory
-./manage-svc.sh -h firefly redis deploy
-./manage-svc.sh -i inventory.yml -h podma redis deploy
+./svc-manage.sh -h firefly redis deploy
+./svc-manage.sh -i inventory.yml -h podma redis deploy
 ```
 
-**Implementation** (manage-svc.sh:18):
+**Implementation** (svc-manage.sh:18):
 
 ```bash
 INVENTORY="${SOLTI_INVENTORY:-${ANSIBLE_DIR}/inventory.yml}"
@@ -418,7 +418,7 @@ mylab_nolog: "{{ cluster_secure_log | bool | default(true) }}"
 
 ```bash
 export MOLECULE_SECURE_LOGGING=false
-./manage-svc.sh redis deploy
+./svc-manage.sh redis deploy
 ```
 
 ## Related Documentation
@@ -434,23 +434,23 @@ export MOLECULE_SECURE_LOGGING=false
 
 ```bash
 # Default localhost deployment
-./manage-svc.sh redis deploy
+./svc-manage.sh redis deploy
 
 # Explicit localhost
-./manage-svc.sh -i inventory/localhost.yml redis deploy
+./svc-manage.sh -i inventory/localhost.yml redis deploy
 
 # Remote deployment
-./manage-svc.sh -i inventory/padma.yml redis deploy
+./svc-manage.sh -i inventory/padma.yml redis deploy
 
 # Target specific host in multi-host inventory
-./manage-svc.sh -i inventory.yml -h firefly redis deploy
+./svc-manage.sh -i inventory.yml -h firefly redis deploy
 
 # Environment-driven selection
 export SOLTI_INVENTORY=inventory/localhost.yml
-./manage-svc.sh redis deploy
+./svc-manage.sh redis deploy
 
 # Verify with specific inventory
-./svc-exec.sh -i inventory/localhost.yml redis verify
+./svc-manage.sh -i inventory/localhost.yml redis verify
 ```
 
 ### Inventory Location Priority

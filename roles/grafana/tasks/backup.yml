@@ -3,7 +3,7 @@
 # Keeps grafana_backup_retain_days worth of daily backups; prunes the rest.
 #
 # Usage:
-#   ./svc-exec.sh -h <host> grafana backup
+#   ./svc-manage.sh -h <host> grafana backup
 #
 # Variables (all have defaults):
 #   grafana_backup_dir   - where to store backups (default: ~/grafana-backups)

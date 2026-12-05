@@ -30,7 +30,7 @@ This role deploys:
 ### 1. Prepare (one-time setup)
 
 ```bash
-./manage-svc.sh grafana prepare
+./svc-manage.sh grafana prepare
 ```
 
 Creates directories, applies SELinux contexts, and configures the system.
@@ -41,7 +41,7 @@ Creates directories, applies SELinux contexts, and configures the system.
 # Set admin password (required)
 export GRAFANA_ADMIN_PASSWORD="your-secure-password"
 
-./manage-svc.sh grafana deploy
+./svc-manage.sh grafana deploy
 ```
 
 Deploys and starts the service with Grafana server.
@@ -49,7 +49,7 @@ Deploys and starts the service with Grafana server.
 ### 3. Verify
 
 ```bash
-./svc-exec.sh grafana verify
+./svc-manage.sh grafana verify
 ```
 
 Runs health checks and functional tests.
@@ -148,10 +148,10 @@ podman logs --tail 50 grafana-svc
 
 ```bash
 # Preserve data
-./manage-svc.sh grafana remove
+./svc-manage.sh grafana remove
 
 # Delete all data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh grafana remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh grafana remove
 ```
 
 ## Verification
@@ -169,7 +169,7 @@ podman logs grafana-svc
 curl -s http://localhost:3000/api/health | jq
 
 # Run verification tasks
-./svc-exec.sh grafana verify
+./svc-manage.sh grafana verify
 ```
 
 ### Dashboard Operations
@@ -191,7 +191,7 @@ podman stats grafana-svc
 
 ```bash
 # Check if new container image version is available
-./svc-exec.sh grafana check_upgrade
+./svc-manage.sh grafana check_upgrade
 ```
 
 **Output when updates available:**
@@ -228,13 +228,13 @@ When updates are available:
 
 ```bash
 # 1. Remove current deployment
-./manage-svc.sh grafana remove
+./svc-manage.sh grafana remove
 
 # 2. Redeploy with latest image
-./manage-svc.sh grafana deploy
+./svc-manage.sh grafana deploy
 
 # 3. Verify new version
-./svc-exec.sh grafana verify
+./svc-manage.sh grafana verify
 ```
 
 **Note**: Data in `~/grafana-data/` persists across upgrades.
@@ -343,7 +343,7 @@ podman logs grafana-svc | grep -i auth
 
 ```bash
 export GRAFANA_ADMIN_PASSWORD="your-secure-password"
-./manage-svc.sh grafana deploy
+./svc-manage.sh grafana deploy
 ```
 
 ### Issue: Dashboard Not Showing Data
@@ -383,7 +383,7 @@ ls -Z ~/grafana-data/
 **Resolution**: Re-run prepare to fix permissions
 
 ```bash
-./manage-svc.sh grafana prepare
+./svc-manage.sh grafana prepare
 ```
 
 ## Remote Host Deployment
@@ -400,8 +400,8 @@ grafana_svc:
     grafana_port: 3000
 
 # Deploy
-./manage-svc.sh -h podma -i inventory/podma.yml grafana prepare
-./manage-svc.sh -h podma -i inventory/podma.yml grafana deploy
+./svc-manage.sh -h podma -i inventory/podma.yml grafana prepare
+./svc-manage.sh -h podma -i inventory/podma.yml grafana deploy
 ```
 
 ## Architecture
@@ -466,7 +466,7 @@ For issues specific to this role, check:
 
 1. Container logs: `podman logs grafana-svc`
 2. Systemd logs: `journalctl --user -u grafana-pod`
-3. Verification output: `./svc-exec.sh grafana verify`
+3. Verification output: `./svc-manage.sh grafana verify`
 
 For Grafana application issues, consult the [official documentation](https://grafana.com/docs/grafana/latest/).
 

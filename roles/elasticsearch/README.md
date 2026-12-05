@@ -14,7 +14,7 @@ This role deploys:
 ### 1. Prepare (one-time setup)
 
 ```bash
-./manage-svc.sh elasticsearch prepare
+./svc-manage.sh elasticsearch prepare
 ```
 
 Creates directories, applies SELinux contexts, and configures the system.
@@ -25,7 +25,7 @@ Creates directories, applies SELinux contexts, and configures the system.
 # Set required password
 export ELASTIC_PASSWORD="your_secure_password"
 
-./manage-svc.sh elasticsearch deploy
+./svc-manage.sh elasticsearch deploy
 ```
 
 Deploys and starts Elasticsearch with Elasticvue GUI.
@@ -33,7 +33,7 @@ Deploys and starts Elasticsearch with Elasticvue GUI.
 ### 3. Verify
 
 ```bash
-./svc-exec.sh elasticsearch verify
+./svc-manage.sh elasticsearch verify
 ```
 
 Runs health checks and functional tests.
@@ -127,10 +127,10 @@ podman logs --tail 50 elasticsearch-svc
 
 ```bash
 # Preserve data
-./manage-svc.sh elasticsearch remove
+./svc-manage.sh elasticsearch remove
 
 # Delete all data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh elasticsearch remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh elasticsearch remove
 ```
 
 ## Verification
@@ -150,7 +150,7 @@ curl -u elastic:$ELASTIC_PASSWORD -X POST http://localhost:9200/test/_doc \
   -d '{"message": "test"}'
 
 # Run verification tasks
-./svc-exec.sh elasticsearch verify
+./svc-manage.sh elasticsearch verify
 ```
 
 ### Data Operations
@@ -177,7 +177,7 @@ podman stats elasticsearch-svc elasticsearch-gui
 
 ```bash
 # Check if new container image version is available
-./svc-exec.sh elasticsearch check_upgrade
+./svc-manage.sh elasticsearch check_upgrade
 ```
 
 **Output when updates available:**
@@ -214,13 +214,13 @@ When updates are available:
 
 ```bash
 # 1. Remove current deployment
-./manage-svc.sh elasticsearch remove
+./svc-manage.sh elasticsearch remove
 
 # 2. Redeploy with latest image
-./manage-svc.sh elasticsearch deploy
+./svc-manage.sh elasticsearch deploy
 
 # 3. Verify new version
-./svc-exec.sh elasticsearch verify
+./svc-manage.sh elasticsearch verify
 ```
 
 **Note**: Data in `~/elasticsearch-data/` persists across upgrades.
@@ -446,7 +446,7 @@ curl -u elastic:$ELASTIC_PASSWORD http://localhost:9200
 
 ```bash
 export ELASTIC_PASSWORD="your_secure_password"
-./manage-svc.sh elasticsearch deploy
+./svc-manage.sh elasticsearch deploy
 ```
 
 ### Issue: Index Health Problems
@@ -488,8 +488,8 @@ elasticsearch_svc:
     elasticsearch_gui_port: 8088
 
 # Deploy
-./manage-svc.sh -h podma -i inventory/podma.yml elasticsearch prepare
-./manage-svc.sh -h podma -i inventory/podma.yml elasticsearch deploy
+./svc-manage.sh -h podma -i inventory/podma.yml elasticsearch prepare
+./svc-manage.sh -h podma -i inventory/podma.yml elasticsearch deploy
 ```
 
 ## Architecture
@@ -548,6 +548,6 @@ For issues specific to this role, check:
 
 1. Container logs: `podman logs elasticsearch-svc`
 2. Systemd logs: `journalctl --user -u elasticsearch-pod`
-3. Verification output: `./svc-exec.sh elasticsearch verify`
+3. Verification output: `./svc-manage.sh elasticsearch verify`
 
 For Elasticsearch application issues, consult the [official documentation](https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html).

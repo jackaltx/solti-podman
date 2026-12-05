@@ -240,7 +240,7 @@ This README is for **developers working on SOLTI container roles**. Users deploy
 
 - **NOT** interact with `_base` directly
 - Read individual service READMEs (roles/redis/README.md, roles/mattermost/README.md, etc.)
-- Use management scripts (manage-svc.sh, svc-exec.sh)
+- Use management scripts (svc-manage.sh, svc-manage.sh)
 
 ## See Also
 

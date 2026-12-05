@@ -1,6 +1,6 @@
 ---
 # Container services inventory for solti-podman collection
-# Used by manage-svc.sh
+# Used by svc-manage.sh
 #
 # Pattern: Central host registry + capability groups
 # - Top level 'mylab' group = central host registry (all known service hosts)

@@ -31,7 +31,7 @@ This role deploys:
 ### 1. Prepare (one-time setup)
 
 ```bash
-./manage-svc.sh conduit prepare
+./svc-manage.sh conduit prepare
 ```
 
 Creates directories, applies SELinux contexts, and configures the system.
@@ -39,7 +39,7 @@ Creates directories, applies SELinux contexts, and configures the system.
 ### 2. Deploy
 
 ```bash
-./manage-svc.sh conduit deploy
+./svc-manage.sh conduit deploy
 ```
 
 Deploys and starts the Conduit homeserver.
@@ -47,7 +47,7 @@ Deploys and starts the Conduit homeserver.
 ### 3. Verify
 
 ```bash
-./svc-exec.sh conduit verify
+./svc-manage.sh conduit verify
 ```
 
 Runs health checks and functional tests.
@@ -134,10 +134,10 @@ podman logs --tail 50 conduit-svc
 
 ```bash
 # Preserve data
-./manage-svc.sh conduit remove
+./svc-manage.sh conduit remove
 
 # Delete all data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh conduit remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh conduit remove
 ```
 
 ## Verification
@@ -158,7 +158,7 @@ curl http://localhost:6167/_matrix/client/versions
 curl http://localhost:6167/_matrix/federation/v1/version
 
 # Run verification tasks
-./svc-exec.sh conduit verify
+./svc-manage.sh conduit verify
 ```
 
 ## User Registration
@@ -329,7 +329,7 @@ conduit_registration_token: "secure_token_here"
 Then redeploy:
 
 ```bash
-./manage-svc.sh conduit deploy
+./svc-manage.sh conduit deploy
 ```
 
 ### Issue: Database Corruption
@@ -365,8 +365,8 @@ conduit_svc:
     conduit_server_name: "podma.example.com"
 
 # Deploy
-./manage-svc.sh -h podma -i inventory/podma.yml conduit prepare
-./manage-svc.sh -h podma -i inventory/podma.yml conduit deploy
+./svc-manage.sh -h podma -i inventory/podma.yml conduit prepare
+./svc-manage.sh -h podma -i inventory/podma.yml conduit deploy
 ```
 
 ## Architecture
@@ -434,7 +434,7 @@ For issues specific to this role, check:
 
 1. Container logs: `podman logs conduit-svc`
 2. Systemd logs: `journalctl --user -u conduit-pod`
-3. Verification output: `./svc-exec.sh conduit verify`
+3. Verification output: `./svc-manage.sh conduit verify`
 
 For Conduit application issues, consult the [official documentation](https://docs.conduit.rs/).
 

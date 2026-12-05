@@ -1,5 +1,5 @@
 ---
-# roles/minio/tasks/configure.yml - Used with svc-exec.sh
+# roles/minio/tasks/configure.yml - Used with svc-manage.sh
 # Example usage: svc-exec minio configure
 
 # ================================================

@@ -1,7 +1,7 @@
 ---
 #
 # Verify InfluxDB3 deployment
-# This is run via: ./svc-exec.sh influxdb3 verify
+# This is run via: ./svc-manage.sh influxdb3 verify
 #
 
 # ...................................................................................

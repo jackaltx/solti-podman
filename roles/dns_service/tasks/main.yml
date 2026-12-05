@@ -1,6 +1,6 @@
 ---
 # DNS Service - Main entry point
-# Called by manage-svc.sh with service_state
+# Called by svc-manage.sh with service_state
 
 - name: Include prepare tasks
   include_tasks: prepare.yml

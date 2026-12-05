@@ -34,7 +34,7 @@ This role deploys:
 ### 1. Prepare (one-time setup)
 
 ```bash
-./manage-svc.sh minio prepare
+./svc-manage.sh minio prepare
 ```
 
 Creates directories, applies SELinux contexts, and configures the system.
@@ -46,7 +46,7 @@ Creates directories, applies SELinux contexts, and configures the system.
 export MINIO_ROOT_USER="admin"
 export MINIO_ROOT_PASSWORD="your_secure_password"
 
-./manage-svc.sh minio deploy
+./svc-manage.sh minio deploy
 ```
 
 Deploys and starts the service with MinIO server and console.
@@ -54,7 +54,7 @@ Deploys and starts the service with MinIO server and console.
 ### 3. Verify
 
 ```bash
-./svc-exec.sh minio verify
+./svc-manage.sh minio verify
 ```
 
 Runs health checks and functional tests.
@@ -154,10 +154,10 @@ podman logs --tail 50 minio-svc
 
 ```bash
 # Preserve data
-./manage-svc.sh minio remove
+./svc-manage.sh minio remove
 
 # Delete all data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh minio remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh minio remove
 ```
 
 ## Verification
@@ -175,14 +175,14 @@ podman logs minio-svc
 curl http://localhost:9000/minio/health/live
 
 # Run verification tasks
-./svc-exec.sh minio verify
+./svc-manage.sh minio verify
 ```
 
 ### MinIO Client Operations
 
 ```bash
 # Configure MinIO client and create test bucket
-./svc-exec.sh minio configure
+./svc-manage.sh minio configure
 
 # Manual mc operations (after configure)
 podman exec minio-svc mc alias list
@@ -197,7 +197,7 @@ podman exec minio-svc mc cp /etc/hosts local/test-bucket/
 
 ```bash
 # Check if new container image version is available
-./svc-exec.sh minio check_upgrade
+./svc-manage.sh minio check_upgrade
 ```
 
 **Output when updates available:**
@@ -234,13 +234,13 @@ When updates are available:
 
 ```bash
 # 1. Remove current deployment
-./manage-svc.sh minio remove
+./svc-manage.sh minio remove
 
 # 2. Redeploy with latest image
-./manage-svc.sh minio deploy
+./svc-manage.sh minio deploy
 
 # 3. Verify new version
-./svc-exec.sh minio verify
+./svc-manage.sh minio verify
 ```
 
 **Note**: Data in `~/minio-data/` persists across upgrades.
@@ -314,7 +314,7 @@ aws --endpoint-url http://localhost:9000 s3 cp file.txt s3://my-bucket/
 
 ### Bucket Management with mc Client
 
-**After running `./svc-exec.sh minio configure`:**
+**After running `./svc-manage.sh minio configure`:**
 
 ```bash
 # List buckets
@@ -343,8 +343,8 @@ podman exec minio-svc mc policy set download local/public-bucket
 
 ```bash
 # Start MinIO for testing
-./manage-svc.sh minio deploy
-./svc-exec.sh minio configure
+./svc-manage.sh minio deploy
+./svc-manage.sh minio configure
 
 # Run tests that use S3 API
 python test_s3_integration.py
@@ -353,7 +353,7 @@ python test_s3_integration.py
 open http://localhost:9001
 
 # Clean up when done
-./manage-svc.sh minio remove
+./svc-manage.sh minio remove
 ```
 
 **Loki Log Storage Backend:**
@@ -436,7 +436,7 @@ curl -I http://localhost:9000/minio/health/live
 ```bash
 export MINIO_ROOT_USER="admin"
 export MINIO_ROOT_PASSWORD="your_secure_password"
-./manage-svc.sh minio deploy
+./svc-manage.sh minio deploy
 ```
 
 ### Issue: Bucket Access Errors
@@ -498,8 +498,8 @@ minio_svc:
     minio_console_port: 9001
 
 # Deploy
-./manage-svc.sh -h podma -i inventory/podma.yml minio prepare
-./manage-svc.sh -h podma -i inventory/podma.yml minio deploy
+./svc-manage.sh -h podma -i inventory/podma.yml minio prepare
+./svc-manage.sh -h podma -i inventory/podma.yml minio deploy
 ```
 
 ## Architecture
@@ -558,7 +558,7 @@ For issues specific to this role, check:
 
 1. Container logs: `podman logs minio-svc`
 2. Systemd logs: `journalctl --user -u minio-pod`
-3. Verification output: `./svc-exec.sh minio verify`
+3. Verification output: `./svc-manage.sh minio verify`
 4. Health endpoint: `curl http://localhost:9000/minio/health/live`
 
 For MinIO application issues, consult the [official documentation](https://min.io/docs/).

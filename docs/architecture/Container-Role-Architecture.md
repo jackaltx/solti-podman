@@ -123,7 +123,7 @@ Instead of maintaining static playbooks, SOLTI **generates them dynamically** ba
 
 ```bash
 # This generates a playbook on-the-fly:
-./manage-svc.sh elasticsearch deploy
+./svc-manage.sh elasticsearch deploy
 
 # Creates this playbook dynamically:
 ---
@@ -135,12 +135,12 @@ Instead of maintaining static playbooks, SOLTI **generates them dynamically** ba
     - role: elasticsearch
 ```
 
-**Note**: `manage-svc.sh` automatically includes the `-K` flag to prompt for sudo password. This serves two purposes:
+**Note**: `svc-manage.sh` automatically includes the `-K` flag to prompt for sudo password. This serves two purposes:
 
 1. **Technical**: Containers create files with elevated ownership requiring privilege escalation to modify or remove
 2. **Workflow**: Enables iterative development by preserving data across deploy/remove cycles - essential for data-centric services like elasticsearch (indices), mattermost (channels), and minio (objects)
 
-### The Power of `manage-svc.sh`
+### The Power of `svc-manage.sh`
 
 ```bash
 #!/bin/bash
@@ -189,18 +189,18 @@ EOF
 
 ```bash
 # The same pattern works for any service:
-./manage-svc.sh redis deploy
-./manage-svc.sh mattermost deploy  
-./manage-svc.sh hashivault deploy
+./svc-manage.sh redis deploy
+./svc-manage.sh mattermost deploy  
+./svc-manage.sh hashivault deploy
 
 # And any action:
-./manage-svc.sh elasticsearch prepare
-./manage-svc.sh elasticsearch remove
+./svc-manage.sh elasticsearch prepare
+./svc-manage.sh elasticsearch remove
 
-# Service-specific tasks via svc-exec.sh:
-./svc-exec.sh elasticsearch verify
-./svc-exec.sh hashivault initialize
-./svc-exec.sh mattermost configure
+# Service-specific tasks via svc-manage.sh:
+./svc-manage.sh elasticsearch verify
+./svc-manage.sh hashivault initialize
+./svc-manage.sh mattermost configure
 ```
 
 ---
@@ -366,7 +366,7 @@ Compare implementing a new service:
 
 ```mermaid
 graph TD
-    A[Developer Command] --> B[manage-svc.sh]
+    A[Developer Command] --> B[svc-manage.sh]
     B --> C[Dynamic Playbook Generation]
     C --> D[Service Role Execution]
     D --> E[_base Role Inheritance]
@@ -389,7 +389,7 @@ graph TD
 
 ### Example: Deploying Elasticsearch
 
-1. **Command**: `./manage-svc.sh elasticsearch deploy`
+1. **Command**: `./svc-manage.sh elasticsearch deploy`
 
 2. **Dynamic Generation**: Creates playbook:
 
@@ -440,8 +440,8 @@ Because these concepts work together:
 **Consistency**: Every service works the same way
 
 ```bash
-./manage-svc.sh <any-service> deploy
-./svc-exec.sh <any-service> verify
+./svc-manage.sh <any-service> deploy
+./svc-manage.sh <any-service> verify
 ```
 
 **Predictability**: Same patterns, same debugging, same management

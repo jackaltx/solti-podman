@@ -1,7 +1,7 @@
 ---
 #
 # Configure InfluxDB3 by creating databases and resource tokens
-# This is run via: ./svc-exec.sh influxdb3 configure
+# This is run via: ./svc-manage.sh influxdb3 configure
 #
 
 # ..............................................

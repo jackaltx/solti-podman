@@ -6,7 +6,7 @@ Manages DNS records for container services using the Linode DNS API.
 
 ## Overview
 
-The `dns_service` role automatically creates/updates/removes DNS CNAME records for all services deployed on a host. It integrates with the existing `manage-svc.sh` and `svc-exec.sh` workflow.
+The `dns_service` role automatically creates/updates/removes DNS CNAME records for all services deployed on a host. It integrates with the existing `svc-manage.sh` and `svc-manage.sh` workflow.
 
 ## Features
 
@@ -30,34 +30,34 @@ ansible-galaxy collection install linode.cloud
 
 ## Usage
 
-### Lifecycle Management (manage-svc.sh)
+### Lifecycle Management (svc-manage.sh)
 
 **Prepare** - Check requirements:
 ```bash
-./manage-svc.sh -i inventory/podma.yml dns_service prepare
+./svc-manage.sh -i inventory/podma.yml dns_service prepare
 ```
 
 **Deploy** - Create DNS records for all services:
 ```bash
 export LINODE_TOKEN="your-api-token"
-./manage-svc.sh -i inventory/podma.yml dns_service deploy
+./svc-manage.sh -i inventory/podma.yml dns_service deploy
 ```
 
 **Remove** - Delete all DNS records:
 ```bash
-./manage-svc.sh -i inventory/podma.yml dns_service remove
+./svc-manage.sh -i inventory/podma.yml dns_service remove
 ```
 
-### Task Execution (svc-exec.sh)
+### Task Execution (svc-manage.sh)
 
 **Sync** - Update DNS records (idempotent):
 ```bash
-./svc-exec.sh -i inventory/podma.yml dns_service sync
+./svc-manage.sh -i inventory/podma.yml dns_service sync
 ```
 
 **Verify** - Check DNS propagation:
 ```bash
-./svc-exec.sh -i inventory/podma.yml dns_service verify
+./svc-manage.sh -i inventory/podma.yml dns_service verify
 ```
 
 ## How It Works
@@ -74,22 +74,22 @@ export LINODE_TOKEN="your-api-token"
 export LINODE_TOKEN="your-token-here"
 
 # Deploy services
-./manage-svc.sh -i inventory/podma.yml redis deploy
-./manage-svc.sh -i inventory/podma.yml elasticsearch deploy
-./manage-svc.sh -i inventory/podma.yml traefik deploy
+./svc-manage.sh -i inventory/podma.yml redis deploy
+./svc-manage.sh -i inventory/podma.yml elasticsearch deploy
+./svc-manage.sh -i inventory/podma.yml traefik deploy
 
 # Create DNS records for all deployed services
-./manage-svc.sh -i inventory/podma.yml dns_service deploy
+./svc-manage.sh -i inventory/podma.yml dns_service deploy
 
 # Verify DNS propagation
-./svc-exec.sh -i inventory/podma.yml dns_service verify
+./svc-manage.sh -i inventory/podma.yml dns_service verify
 
 # Later: Add new service and sync DNS
-./manage-svc.sh -i inventory/podma.yml mattermost deploy
-./svc-exec.sh -i inventory/podma.yml dns_service sync
+./svc-manage.sh -i inventory/podma.yml mattermost deploy
+./svc-manage.sh -i inventory/podma.yml dns_service sync
 
 # When decommissioning host
-./manage-svc.sh -i inventory/old-host.yml dns_service remove
+./svc-manage.sh -i inventory/old-host.yml dns_service remove
 ```
 
 ## Variables
@@ -180,7 +180,7 @@ curl -H "Authorization: Bearer $LINODE_TOKEN" https://api.linode.com/v4/domains
 
 **DNS not propagating**:
 - TTL is 60 seconds by default
-- Use `./svc-exec.sh dns_service verify` to check status
+- Use `./svc-manage.sh dns_service verify` to check status
 - Wait up to 5 minutes for global propagation
 
 ## Future Enhancements

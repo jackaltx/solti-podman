@@ -1,7 +1,7 @@
 ---
 # check_upgrade.yml - Check if container image updates are available
 # Generic pattern that discovers all containers in pod
-# Usage: ./svc-exec.sh -h <host> -i inventory/<host>.yml <service> check_upgrade
+# Usage: ./svc-manage.sh -h <host> -i inventory/<host>.yml <service> check_upgrade
 
 - name: Get all containers in pod
   command: >

@@ -21,7 +21,7 @@ This document contains executable lifecycle tests for the Grafana service. These
 
 ```bash
 # Remove service, data, AND container images (destructive!)
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh -h podma -i inventory/podma.yml grafana remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh -h podma -i inventory/podma.yml grafana remove
 ```
 
 **Expected outcome:**
@@ -45,7 +45,7 @@ ssh podma.a0a0.org "podman images | grep grafana"                  # Should be e
 ### Step 2: Prepare
 
 ```bash
-./manage-svc.sh -h podma -i inventory/podma.yml grafana prepare
+./svc-manage.sh -h podma -i inventory/podma.yml grafana prepare
 ```
 
 **Expected outcome:**
@@ -69,7 +69,7 @@ ssh podma.a0a0.org "ls -la ~/grafana-data/"                        # Should show
 ### Step 3: Deploy
 
 ```bash
-./manage-svc.sh -h podma -i inventory/podma.yml grafana deploy
+./svc-manage.sh -h podma -i inventory/podma.yml grafana deploy
 ```
 
 **Expected outcome:**
@@ -106,7 +106,7 @@ Skip this step.
 ### Step 5: Verify
 
 ```bash
-./svc-exec.sh -h podma -i inventory/podma.yml grafana verify
+./svc-manage.sh -h podma -i inventory/podma.yml grafana verify
 ```
 
 **Expected outcome:**
@@ -135,7 +135,7 @@ ssh podma.a0a0.org "curl -s -u admin:changeme http://localhost:3000/api/org" | j
 
 ```bash
 # If this was just a test, remove everything
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh -h podma -i inventory/podma.yml grafana remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh -h podma -i inventory/podma.yml grafana remove
 ```
 
 **Expected outcome:** Clean system, ready for next test
@@ -155,7 +155,7 @@ DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh -h podma -i inventory/podma.
 #### Step 1: Check for upgrades
 
 ```bash
-./svc-exec.sh -h podma -i inventory/podma.yml grafana check_upgrade
+./svc-manage.sh -h podma -i inventory/podma.yml grafana check_upgrade
 ```
 
 **Expected outcome:**
@@ -174,11 +174,11 @@ DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh -h podma -i inventory/podma.
 
 ```bash
 # Remove only the image (keep data and configuration)
-DELETE_IMAGES=true ./manage-svc.sh -h podma -i inventory/podma.yml grafana remove
+DELETE_IMAGES=true ./svc-manage.sh -h podma -i inventory/podma.yml grafana remove
 
 # Redeploy (will pull new image)
-./manage-svc.sh -h podma -i inventory/podma.yml grafana prepare
-./manage-svc.sh -h podma -i inventory/podma.yml grafana deploy
+./svc-manage.sh -h podma -i inventory/podma.yml grafana prepare
+./svc-manage.sh -h podma -i inventory/podma.yml grafana deploy
 ```
 
 **Expected outcome:**
@@ -192,7 +192,7 @@ DELETE_IMAGES=true ./manage-svc.sh -h podma -i inventory/podma.yml grafana remov
 #### Step 3: Verify upgrade
 
 ```bash
-./svc-exec.sh -h podma -i inventory/podma.yml grafana verify
+./svc-manage.sh -h podma -i inventory/podma.yml grafana verify
 ```
 
 **Expected outcome:**
@@ -299,10 +299,10 @@ All tests can be executed in sequence:
 
 ```bash
 # Full test cycle (Fresh Install)
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh -h podma -i inventory/podma.yml grafana remove && \
-./manage-svc.sh -h podma -i inventory/podma.yml grafana prepare && \
-./manage-svc.sh -h podma -i inventory/podma.yml grafana deploy && \
-./svc-exec.sh -h podma -i inventory/podma.yml grafana verify
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh -h podma -i inventory/podma.yml grafana remove && \
+./svc-manage.sh -h podma -i inventory/podma.yml grafana prepare && \
+./svc-manage.sh -h podma -i inventory/podma.yml grafana deploy && \
+./svc-manage.sh -h podma -i inventory/podma.yml grafana verify
 
 # Check exit code
 echo "Test result: $?"  # 0 = success, non-zero = failure
@@ -318,10 +318,10 @@ These tests are designed for automated execution in CI/CD pipelines:
 # Example GitHub Actions workflow
 - name: Grafana Lifecycle Test
   run: |
-    DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh -y -h testhost -i inventory/ci.yml grafana remove
-    ./manage-svc.sh -y -h testhost -i inventory/ci.yml grafana prepare
-    ./manage-svc.sh -y -h testhost -i inventory/ci.yml grafana deploy
-    ./svc-exec.sh -y -h testhost -i inventory/ci.yml grafana verify
+    DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh -y -h testhost -i inventory/ci.yml grafana remove
+    ./svc-manage.sh -y -h testhost -i inventory/ci.yml grafana prepare
+    ./svc-manage.sh -y -h testhost -i inventory/ci.yml grafana deploy
+    ./svc-manage.sh -y -h testhost -i inventory/ci.yml grafana verify
 ```
 
 **Note:** Use `-y` flag to skip interactive prompts in automation.

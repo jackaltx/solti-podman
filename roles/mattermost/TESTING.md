@@ -5,7 +5,7 @@
 ### 1. Prepare (One-time Setup)
 
 ```bash
-./manage-svc.sh mattermost prepare
+./svc-manage.sh mattermost prepare
 ```
 
 **Expected Results:**
@@ -17,7 +17,7 @@
 ### 2. Deploy Service
 
 ```bash
-./manage-svc.sh mattermost deploy
+./svc-manage.sh mattermost deploy
 ```
 
 **Expected Results:**
@@ -34,7 +34,7 @@
 
 ```bash
 # Automated verification
-./svc-exec.sh mattermost verify
+./svc-manage.sh mattermost verify
 
 # Manual checks
 systemctl --user status mattermost-pod
@@ -127,7 +127,7 @@ podman logs -f mattermost-svc
 
 ```bash
 # Preserve data
-./manage-svc.sh mattermost remove
+./svc-manage.sh mattermost remove
 
 # Verify removal
 systemctl --user status mattermost-pod  # Should fail
@@ -149,7 +149,7 @@ ls ~/mattermost-data/postgres/          # Database files preserved
 
 ```bash
 # Remove data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh mattermost remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh mattermost remove
 
 # Verify complete removal
 ls ~/mattermost-data/                   # Should not exist
@@ -179,8 +179,8 @@ podman exec mattermost-db psql -U mmuser -d mattermost -c "SELECT version();"
 
 **Fix**: Redeploy if database not initialized correctly
 ```bash
-./manage-svc.sh mattermost remove
-./manage-svc.sh mattermost deploy
+./svc-manage.sh mattermost remove
+./svc-manage.sh mattermost deploy
 ```
 
 ### Scenario 2: Port Conflicts
@@ -196,8 +196,8 @@ ss -tlnp | grep 8065
 mattermost_port: 8066
 
 # Redeploy
-./manage-svc.sh mattermost remove
-./manage-svc.sh mattermost deploy
+./svc-manage.sh mattermost remove
+./svc-manage.sh mattermost deploy
 ```
 
 ### Scenario 3: Custom Database Password
@@ -207,7 +207,7 @@ mattermost_port: 8066
 mattermost_postgres_password: "MySecurePass123!"
 
 # Deploy with custom password
-./manage-svc.sh mattermost deploy
+./svc-manage.sh mattermost deploy
 
 # Verify password works
 podman exec mattermost-db psql -U mmuser -d mattermost -W
@@ -227,8 +227,8 @@ mattermost_svc:
     mattermost_postgres_password: "SecureRemotePass"
 
 # Deploy
-./manage-svc.sh -h podma -i inventory/podma.yml mattermost prepare
-./manage-svc.sh -h podma -i inventory/podma.yml mattermost deploy
+./svc-manage.sh -h podma -i inventory/podma.yml mattermost prepare
+./svc-manage.sh -h podma -i inventory/podma.yml mattermost deploy
 ```
 
 ### Scenario 5: Traefik Integration
@@ -249,14 +249,14 @@ curl -I https://mattermost.a0a0.org:8080
 
 ```bash
 # Deploy and create test data
-./manage-svc.sh mattermost deploy
+./svc-manage.sh mattermost deploy
 # Create team, channels, posts via browser
 
 # Remove service (preserve data)
-./manage-svc.sh mattermost remove
+./svc-manage.sh mattermost remove
 
 # Redeploy
-./manage-svc.sh mattermost deploy
+./svc-manage.sh mattermost deploy
 
 # Verify data persisted
 # Check browser: team, channels, posts should still exist
@@ -355,7 +355,7 @@ ORDER BY table_name;
 
 ```bash
 # Deploy and time until ready
-time (./manage-svc.sh mattermost deploy && \
+time (./svc-manage.sh mattermost deploy && \
   until curl -sf http://127.0.0.1:8065 >/dev/null; do sleep 1; done)
 ```
 
@@ -456,10 +456,10 @@ Before releasing updates, run complete test suite:
 
 ```bash
 # Full lifecycle test
-./manage-svc.sh mattermost prepare
-./manage-svc.sh mattermost deploy
+./svc-manage.sh mattermost prepare
+./svc-manage.sh mattermost deploy
 sleep 60  # Wait for full initialization
-./svc-exec.sh mattermost verify
+./svc-manage.sh mattermost verify
 
 # Create test data via browser
 # - Create admin: admin@test.com / Admin123!
@@ -473,16 +473,16 @@ sleep 30
 curl -s http://127.0.0.1:8065 | grep "Mattermost"
 
 # Remove and verify data preservation
-./manage-svc.sh mattermost remove
+./svc-manage.sh mattermost remove
 ls ~/mattermost-data/postgres/  # Database files should exist
 
 # Redeploy and verify data intact
-./manage-svc.sh mattermost deploy
+./svc-manage.sh mattermost deploy
 sleep 60
 # Browser: verify team/channel/posts still exist
 
 # Complete cleanup
-DELETE_DATA=true ./manage-svc.sh mattermost remove
+DELETE_DATA=true ./svc-manage.sh mattermost remove
 ls ~/mattermost-data/  # Should not exist
 ```
 
@@ -492,8 +492,8 @@ ls ~/mattermost-data/  # Should not exist
 
 ```bash
 # Deploy both services
-./manage-svc.sh traefik deploy
-./manage-svc.sh mattermost deploy
+./svc-manage.sh traefik deploy
+./svc-manage.sh mattermost deploy
 
 # Verify Traefik routing
 curl -I https://mattermost.a0a0.org:8080
@@ -508,7 +508,7 @@ curl -s http://localhost:8080/api/http/routers | jq '.[] | select(.name | contai
 
 ```bash
 # Deploy HashiVault
-./manage-svc.sh hashivault deploy
+./svc-manage.sh hashivault deploy
 
 # Store Mattermost credentials (future enhancement)
 # podman exec hashivault-svc vault kv put secret/mattermost \
@@ -566,8 +566,8 @@ Database schema not initialized:
 podman logs mattermost-svc | grep -i migration
 
 # If needed, reinitialize
-DELETE_DATA=true ./manage-svc.sh mattermost remove
-./manage-svc.sh mattermost deploy
+DELETE_DATA=true ./svc-manage.sh mattermost remove
+./svc-manage.sh mattermost deploy
 ```
 
 ### "connection refused" from Mattermost to PostgreSQL
@@ -583,7 +583,7 @@ podman inspect mattermost-svc | jq '.[0].NetworkSettings.Networks'
 podman inspect mattermost-db | jq '.[0].NetworkSettings.Networks'
 
 # Recreate if needed
-./manage-svc.sh mattermost remove
-./manage-svc.sh mattermost prepare
-./manage-svc.sh mattermost deploy
+./svc-manage.sh mattermost remove
+./svc-manage.sh mattermost prepare
+./svc-manage.sh mattermost deploy
 ```

@@ -1,6 +1,6 @@
 ---
 # Simple debug version to understand API structure
-# Usage: ./svc-exec.sh traefik verify
+# Usage: ./svc-manage.sh traefik verify
 
 # ..................................................................................
 # Basic Container Health

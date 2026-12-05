@@ -58,7 +58,7 @@ This allows:
 
 **Example usage**:
 ```bash
-./manage-svc.sh -i inventory/localhost.yml redis deploy
+./svc-manage.sh -i inventory/localhost.yml redis deploy
 ```
 
 ### podma.yml
@@ -75,7 +75,7 @@ This allows:
 
 **Example usage**:
 ```bash
-./manage-svc.sh -h podma -i inventory/podma.yml redis deploy
+./svc-manage.sh -h podma -i inventory/podma.yml redis deploy
 ```
 
 ## Configuration Philosophy
@@ -107,7 +107,7 @@ redis_password: "{{ lookup('env', 'REDIS_PASSWORD', default='') }}"
 **Testing**: Set env vars before running playbooks:
 ```bash
 export REDIS_PASSWORD="test123"
-./manage-svc.sh redis deploy
+./svc-manage.sh redis deploy
 ```
 
 **Production**: Use .env files, vault, or orchestrator-specific secret injection

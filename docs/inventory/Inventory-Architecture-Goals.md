@@ -275,9 +275,9 @@ ansible-playbook -i inventory/localhost.yml \
 
 ```bash
 # Human operator runs commands
-./manage-svc.sh redis deploy
-./manage-svc.sh elasticsearch deploy
-./manage-svc.sh mattermost deploy
+./svc-manage.sh redis deploy
+./svc-manage.sh elasticsearch deploy
+./svc-manage.sh mattermost deploy
 ```
 
 **Future**: Workflow-driven, orchestrator invocation
