@@ -50,6 +50,15 @@ traefik_enable_ssl: true
 traefik_acme_email: "jack@lavnet.net"
 traefik_acme_staging: false
 
+# DNS challenge timing, in seconds. Linode can be slow to publish new records.
+# The delay runs before EVERY DNS check and counts toward the timeout, so keep the
+# timeout several times longer than the delay. Otherwise a failed check gets no retry.
+traefik_acme_dns_delay: 180
+traefik_acme_dns_timeout: 900
+
+# Hide secrets in task output. Override with -e traefik_no_log=false
+traefik_no_log: "{{ mylab_nolog | default(true) }}"
+
 # =======================================================================
 service_network: "example-net"
 service_dns_servers:

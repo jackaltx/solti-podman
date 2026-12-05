@@ -74,6 +74,7 @@
 # .............................................................................
 - name: Create privileged Traefik container Quadlet
   become: true
+  no_log: "{{ traefik_no_log }}"
   containers.podman.podman_container:
     name: traefik-svc
     pod: traefik.pod
@@ -87,6 +88,7 @@
       - "/run/podman/podman.sock:/var/run/docker.sock:ro"
     env:
       LINODE_TOKEN: "{{traefik_linode_token}}"
+      LINODE_PROPAGATION_TIMEOUT: "{{ traefik_acme_dns_timeout }}"
     quadlet_options:
       - |
         [Unit]

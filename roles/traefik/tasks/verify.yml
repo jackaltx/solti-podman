@@ -49,6 +49,33 @@
     msg: "ACME file exists: {{ acme_file.stat.exists }}"
 
 # ...................................................................................
+# Is the running container using the current settings and token? (rootless only)
+- name: Check whether Traefik is using its current settings
+  when: not (traefik_privileged | bool)
+  block:
+    - name: Check container and file times
+      ansible.builtin.include_tasks: config_status.yml
+
+    - name: Read the running container's environment
+      ansible.builtin.command:
+        argv:
+          - podman
+          - inspect
+          - --type=container
+          - --format
+          - "{% raw %}{{range .Config.Env}}{{println .}}{{end}}{% endraw %}"
+          - traefik-svc
+      register: traefik_container_env
+      changed_when: false
+      failed_when: false
+      no_log: "{{ traefik_no_log }}"
+
+    - name: Compare the running token with the expected token
+      ansible.builtin.set_fact:
+        traefik_token_current: "{{ ('LINODE_TOKEN=' ~ traefik_linode_token) in traefik_container_env.stdout_lines }}"
+      no_log: "{{ traefik_no_log }}"
+
+# ...................................................................................
 - name: Gather verification results
   ansible.builtin.set_fact:
     traefik_verify_status:
@@ -59,6 +86,8 @@
       router_count: "{{ (health_check.content | from_json).routers | default({}) | length if health_check.status | default(0) == 200 else 'unknown' }}"
       acme_file_exists: "{{ acme_file.stat.exists }}"
       network_exists: "{{ network_info.rc == 0 }}"
+      settings_current: "{{ 'not checked (privileged)' if traefik_privileged | bool else (traefik_running | bool and not (traefik_config_stale | bool)) }}"
+      token_current: "{{ 'not checked (privileged)' if traefik_privileged | bool else traefik_token_current }}"
 
 - name: Display verification summary
   ansible.builtin.debug:
@@ -67,3 +96,17 @@
       - "Pod: {{ traefik_verify_status.pod_running }} / container: {{ traefik_verify_status.container_running }}"
       - "API: {{ traefik_verify_status.api_accessible }}, routers: {{ traefik_verify_status.router_count }}"
       - "ACME: {{ traefik_verify_status.acme_file_exists }}, network: {{ traefik_verify_status.network_exists }}"
+      - "Running with current settings: {{ traefik_verify_status.settings_current }} / current token: {{ traefik_verify_status.token_current }}"
+
+# Runs last so the summary is shown even when a check fails
+- name: Fail if Traefik is stopped, outdated, or using the wrong token
+  when: not (traefik_privileged | bool)
+  ansible.builtin.assert:
+    that:
+      - traefik_running | bool
+      - not (traefik_config_stale | bool)
+      - traefik_token_current | bool
+    fail_msg: >-
+      Traefik is stopped, or it is running with old settings or the wrong token.
+      Redeploy it, then run verify again.
+    success_msg: "Traefik is running with its current settings and token"

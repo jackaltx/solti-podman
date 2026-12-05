@@ -1,0 +1,52 @@
+---
+# Shared by deploy and verify (rootless only).
+# Sets:
+#   traefik_running       true if the traefik-svc container is running
+#   traefik_config_stale  true if it started before its files last changed
+#
+# This compares timestamps instead of task "changed" results. If a run updates the
+# files and then fails, the next run still sees that a restart is needed.
+
+- name: Get Traefik config and Quadlet file times
+  become: false
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    get_checksum: false
+  loop:
+    - "{{ real_user_dir }}/.config/containers/systemd/traefik.pod"
+    - "{{ real_user_dir }}/.config/containers/systemd/traefik-svc.container"
+    - "{{ traefik_data_dir }}/config/traefik.yaml"
+    - "{{ traefik_data_dir }}/config/traefik-dynamic.yaml"
+  register: traefik_config_files
+
+- name: Get Traefik container state and start time
+  become: false
+  ansible.builtin.command:
+    argv:
+      - podman
+      - inspect
+      - --type=container
+      - --format
+      - "{% raw %}{{.State.Status}} {{.State.StartedAt.Unix}}{% endraw %}"
+      - traefik-svc
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ real_user_uid }}"
+  register: traefik_container_state
+  changed_when: false
+  failed_when: traefik_container_state.rc not in [0, 125]  # 125: container does not exist
+  check_mode: false
+
+- name: Set whether Traefik is running
+  ansible.builtin.set_fact:
+    traefik_running: >-
+      {{ traefik_container_state.rc == 0
+         and traefik_container_state.stdout.split()[0] == 'running' }}
+
+- name: Set whether Traefik is running with old settings
+  ansible.builtin.set_fact:
+    traefik_config_stale: >-
+      {{ (traefik_running | bool)
+         and (([0] + (traefik_config_files.results
+                      | selectattr('stat.exists')
+                      | map(attribute='stat.mtime') | list)) | max)
+             > (traefik_container_state.stdout.split()[1] | int) }}

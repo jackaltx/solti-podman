@@ -87,6 +87,7 @@
 # .............................................................................
 - name: Create rootless Traefik container Quadlet
   become: false
+  no_log: "{{ traefik_no_log }}"
   containers.podman.podman_container:
     name: traefik-svc
     pod: traefik.pod
@@ -100,6 +101,7 @@
       - "{{xdg_runtime_dir}}/podman/podman.sock:/var/run/docker.sock:ro,Z"
     env:
       LINODE_TOKEN: "{{traefik_linode_token}}"
+      LINODE_PROPAGATION_TIMEOUT: "{{ traefik_acme_dns_timeout }}"
     label:
       traefik.enable: "{{traefik_enable_traefik | lower}}"
       traefik.http.routers.traefik-dashboard.rule: "Host(`{{traefik_fqdn}}`)"
@@ -148,9 +150,15 @@
   changed_when: false
 
 # .......................................................................................
-- name: Start rootless pod with systemd
+# "systemctl start" does nothing if the pod is already running, so restart it when
+# its files are newer than the container. Otherwise changes such as a new token are
+# saved but not used. Restart only when needed: each one can trigger ACME attempts.
+- name: Check whether Traefik needs a restart
+  ansible.builtin.include_tasks: config_status.yml
+
+- name: Start Traefik, or restart it to apply new settings
   ansible.builtin.shell: |
     export XDG_RUNTIME_DIR=/run/user/{{real_user_uid}}
-    systemctl --user start {{service_properties.name}}
+    systemctl --user {{ 'restart' if traefik_config_stale | bool else 'start' }} {{service_properties.name}}
   become: false
-  changed_when: true
+  changed_when: (traefik_config_stale | bool) or not (traefik_running | bool)
