@@ -3,7 +3,7 @@ name: Analyze CI Failure
 
 on:
   workflow_run:
-    workflows: ["CI", "Lint and Syntax Check"]
+    workflows: ["CI", "CI Molecule", "Lint and Syntax Check"]
     types: [completed]
 
 jobs:

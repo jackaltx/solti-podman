@@ -8,6 +8,11 @@
     on_github: "{{ lookup('env', 'IN_GITHUB_CI', default=false) }}"
 
   tasks:
+    - name: Look up service user on the target (sets real_user_dir/real_user_uid)
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ ansible_user }}"
+
     - name: Gather facts without become to get real user info
       setup:
       become: false

@@ -16,7 +16,7 @@
 
 # ..................................................................................
 - name: Create environment file for Elasticsearch
-
+  become: false # rootless podman reads this as the service user
   ansible.builtin.template:
     src: elasticsearch.env.j2
     dest: "{{real_user_dir}}/.config/containers/systemd/env/elasticsearch.env"

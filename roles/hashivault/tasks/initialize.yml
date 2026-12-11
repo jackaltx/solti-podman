@@ -55,6 +55,7 @@
       copy:
         src: "{{vault_keys_file}}"
         dest: "{{vault_keys_file}}.bak"
+        remote_src: true # keys file was written on the target above
         mode: "0600"
       when: vault_keys_backup
 

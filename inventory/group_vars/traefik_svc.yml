@@ -4,7 +4,6 @@
 
 debug_level: warn
 traefik_dashboard_enabled: true
-traefik_data_dir: "{{ lookup('env', 'HOME') }}/traefik-data"
 
 # Linode DNS token from HashiVault — shared mylab credential
 # Path: kv/infrastructure/mylab/linode → token

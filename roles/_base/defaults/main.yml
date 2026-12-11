@@ -3,9 +3,9 @@
 # ansible_user comes from inventory (lavender, jackaltx, etc.)
 # NOT affected by become escalation
 real_user: "{{ ansible_user }}"
-real_user_dir: "{{ ('~' + ansible_user) | expanduser }}"
+real_user_dir: "{{ ansible_facts.getent_passwd[ansible_user][4] if ansible_user in (ansible_facts.getent_passwd | default({})) else '/home/' + ansible_user }}"  # target-side home (getent), never controller-side ~ expansion
 # Note: real_user_uid will be set dynamically by getent in tasks when needed for XDG_RUNTIME_DIR
-real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_facts.getent_passwd is defined else lookup('pipe', 'id -u ' + ansible_user) }}"
+real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_user in (ansible_facts.getent_passwd | default({})) else lookup('pipe', 'id -u ' + ansible_user) }}"
 
 # Container networking
 service_network: "ct-net"

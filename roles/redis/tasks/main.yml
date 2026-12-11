@@ -118,3 +118,9 @@
 - name: send matrix event
   ansible.builtin.include_tasks:
     file: "../_base/tasks/matrix_event.yml"
+
+# rescue blocks above record the failure for the matrix event; re-raise it so the play fails
+- name: Fail if the requested state did not complete
+  ansible.builtin.fail:
+    msg: "{{ deployment_task | default('?') }}: {{ deployment_error | default('unknown error') }}"
+  when: deployment_status | default('success') == 'failed'

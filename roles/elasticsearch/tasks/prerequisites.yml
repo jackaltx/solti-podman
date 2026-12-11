@@ -12,26 +12,44 @@
     fail_msg: "Required variables not properly configured"
 
 # .......................................................................
-# Template configuration as regular user (files created as ansible_user automatically)
+# Config files must be owned by an id inside the user's podman namespace, or the
+# :U volume flag fails ("lchown ... operation not permitted"). After first start
+# :U hands config/ to the container uid, which the service user can't write into,
+# so write as root but give each file the config dir's current owner.
+- name: Get config directory ownership
+  ansible.builtin.stat:
+    path: "{{elasticsearch_data_dir}}/config"
+  become: true
+  register: es_config_dir
+
 - name: Template elasticsearch.yml config
   ansible.builtin.template:
     src: elasticsearch.yml.j2
     dest: "{{elasticsearch_data_dir}}/config/elasticsearch.yml"
+    owner: "{{ es_config_dir.stat.uid }}"
+    group: "{{ es_config_dir.stat.gid }}"
     mode: "0644"
+  become: true
   notify: restart elasticsearch
 
 - name: Template log4j2.properties file
   ansible.builtin.template:
     src: log4j2.properties.j2
     dest: "{{elasticsearch_data_dir}}/config/log4j2.properties"
+    owner: "{{ es_config_dir.stat.uid }}"
+    group: "{{ es_config_dir.stat.gid }}"
     mode: "0644"
+  become: true
   notify: restart elasticsearch
 
 - name: Template jvm.options file
   ansible.builtin.template:
     src: jvm.options.j2
     dest: "{{elasticsearch_data_dir}}/config/jvm.options"
+    owner: "{{ es_config_dir.stat.uid }}"
+    group: "{{ es_config_dir.stat.gid }}"
     mode: "0644"
+  become: true
   notify: restart elasticsearch
 
 # .......................................................................

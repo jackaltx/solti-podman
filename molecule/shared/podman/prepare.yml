@@ -115,21 +115,86 @@
       vars:
         podman_state: present
 
-        # ..................................................................................
+    # ..................................................................................
+    # Nested rootless podman: the test container itself only owns the UIDs the outer
+    # (rootless) podman gave it — typically 65537. The image's default subuid range
+    # (100000:65536) lies outside that, so newuidmap fails ("write to uid_map failed").
+    # Fit the user's subuid/subgid range inside the container's own UID space.
+    - name: Read container UID map size
+      ansible.builtin.command: awk '{n+=$3} END {print n}' /proc/self/uid_map
+      register: nested_uid_space
+      changed_when: false
+
+    - name: Fit subuid/subgid range inside nested UID space
+      when: nested_uid_space.stdout | int < 165536
+      become: true
+      block:
+        - name: Write subuid/subgid for test user (10000 .. top of container UID space)
+          ansible.builtin.copy:
+            dest: "/etc/{{ item }}"
+            content: "{{ ansible_user }}:10000:{{ nested_uid_space.stdout | int - 10000 }}\n"
+            mode: "0644"
+          loop: [subuid, subgid]
+
+        # Native overlay can't use an upperdir that is itself on overlay (the test
+        # container's root) → "rootfs-overlay: creating overlay failed ... invalid argument".
+        - name: Ensure fuse-overlayfs is installed
+          ansible.builtin.package:
+            name: fuse-overlayfs
+            state: present
+
+        - name: Use fuse-overlayfs for the test user's podman storage
+          become: false
+          block:
+            - name: Create ~/.config/containers
+              ansible.builtin.file:
+                path: "~/.config/containers"
+                state: directory
+                mode: "0700"
+
+            - name: Write storage.conf
+              ansible.builtin.copy:
+                dest: "~/.config/containers/storage.conf"
+                content: |
+                  # molecule nested podman: overlay on overlay needs fuse-overlayfs
+                  [storage]
+                  driver = "overlay"
+
+                  [storage.options.overlay]
+                  mount_program = "/usr/bin/fuse-overlayfs"
+                mode: "0600"
+
+            # The nested user systemd can't create the pod's transient slice
+            # ("Unit user-libpod_pod_<id>.slice was already loaded") → let podman manage cgroups.
+            - name: Write containers.conf (cgroupfs manager)
+              ansible.builtin.copy:
+                dest: "~/.config/containers/containers.conf"
+                content: |
+                  # molecule nested podman: systemd cgroup manager fails for pods
+                  [engine]
+                  cgroup_manager = "cgroupfs"
+                mode: "0600"
+
+        - name: Reset rootless podman storage for the new mapping
+          ansible.builtin.command: podman system reset --force
+          become: false
+          changed_when: true
+
+    # ..................................................................................
     - name: Get required packages for each tested service
       set_fact:
         combined_required_packages: >-
           {{
             testing_services
             | map('extract', container_services)
-            | map(attribute='required_packages')
-            | map(attribute=ansible_os_family)
+            | map(attribute='required_packages', default={})
+            | map(attribute=ansible_os_family, default=[])
             | flatten
             | unique
             | list
           }}
 
-          # ..................................................................................
+    # ..................................................................................
     - name: Debug package selection
       debug:
         msg:
@@ -139,7 +204,9 @@
 
         # ..................................................................................
     - name: Handle Debian/Ubuntu systems
-      when: ansible_os_family == "Debian"
+      when:
+        - ansible_os_family == "Debian"
+        - combined_required_packages | length > 0
       block:
         - name: Install required Debian packages
           apt:
@@ -154,7 +221,9 @@
 
           # ..................................................................................
     - name: Handle RedHat systems
-      when: ansible_os_family == "RedHat"
+      when:
+        - ansible_os_family == "RedHat"
+        - combined_required_packages | length > 0
       block:
         - name: Install required RedHat packages
           dnf:

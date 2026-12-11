@@ -45,16 +45,14 @@ SUPPORTED_SERVICES=(
     "elasticsearch"
     "hashivault"
     "redis"
-    "mattermost"
     "traefik"
-    "minio"
     "wazuh"       # DEPRECATED — only 'remove' supported, role removed
     "grafana"
     "gitea"
     "influxdb3"
     "mongodb"
     "obsidian"
-    "conduit"
+    "rustfs"
 )
 
 # dns_service is a tool, not a container service — always targets localhost
@@ -208,6 +206,11 @@ generate_state_playbook() {
   vars:
     ${SERVICE}_state: ${state}
 ${delete_data_line}
+  pre_tasks:
+    - name: Look up service user on the target (sets real_user_dir/real_user_uid)
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ ansible_user }}"
   roles:
     - role: ${SERVICE}
 EOF
@@ -222,6 +225,11 @@ generate_task_playbook() {
   hosts: ${hosts}
   gather_facts: false
   tasks:
+    - name: Look up service user on the target (sets real_user_dir/real_user_uid)
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ ansible_user }}"
+
     - name: "${SERVICE}/${COMMAND}"
       ansible.builtin.include_role:
         name: "${SERVICE}"

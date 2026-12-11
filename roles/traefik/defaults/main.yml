@@ -18,15 +18,15 @@ traefik_force_reload: false
 # User context for rootless containers (inherited from _base, but defined here for defaults evaluation)
 # ansible_user comes from inventory (lavender, jackaltx, etc.)
 real_user: "{{ ansible_user }}"
-real_user_dir: "{{ ('~' + ansible_user) | expanduser }}"
-real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_facts.getent_passwd is defined else lookup('pipe', 'id -u ' + ansible_user) }}"
+real_user_dir: "{{ ansible_facts.getent_passwd[ansible_user][4] if ansible_user in (ansible_facts.getent_passwd | default({})) else '/home/' + ansible_user }}"  # target-side home (getent), never controller-side ~ expansion
+real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_user in (ansible_facts.getent_passwd | default({})) else lookup('pipe', 'id -u ' + ansible_user) }}"
 
 # Development settings (insecure dashboard)
 traefik_dashboard_enabled: true  # For development debugging
 traefik_dashboard_port: 9999  # Accessible at localhost:9999
 
 # Directory settings
-traefik_data_dir: "{{lookup('env', 'HOME')}}/traefik-data"
+traefik_data_dir: "{{ real_user_dir }}/traefik-data"
 
 # Service naming and URL construction
 traefik_svc_name: "traefik"  # Override per host in inventory
@@ -60,7 +60,7 @@ traefik_acme_dns_timeout: 900
 traefik_no_log: "{{ mylab_nolog | default(true) }}"
 
 # =======================================================================
-service_network: "example-net"
+service_network: "ct-net"
 service_dns_servers:
   - "1.1.1.1"
   - "8.8.8.8"
@@ -76,7 +76,7 @@ service_properties:
     - "traefik.pod"
   data_dir: "{{traefik_data_dir}}"  # override in playbook
   config_dir: "config"
-  delete_data: "{{lookup('env', 'DELETE_DATA') | default(false) | bool}}"
+  delete_data: "{{ traefik_delete_data | default(lookup('env', 'DELETE_DATA') | default(false, true)) | bool }}"  # inventory/playbook var, else DELETE_DATA env
   delete_images: "{{lookup('env', 'DELETE_IMAGES') | default(false) | bool}}"
   container_image: "{{traefik_image}}"
   dirs:

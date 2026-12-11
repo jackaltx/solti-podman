@@ -43,9 +43,13 @@
     command: "server"
     volume:
       - "{{vault_data_dir}}/config:/vault/config:Z,U"
-      - "{{vault_data_dir}}/data:/vault/data:Z,U"
+      # data/tls: NO :U. The container starts as root, so :U would re-own them to 0:0 on
+      # every start; vault (uid 100) then can't write ("mkdir /vault/data/core: permission
+      # denied"). They are pre-chowned to 100:1000 with `podman unshare` before start.
+      # config/logs keep :U — the image entrypoint chowns those to vault itself.
+      - "{{vault_data_dir}}/data:/vault/data:Z"
       - "{{vault_data_dir}}/logs:/vault/logs:Z,U"
-      - "{{vault_data_dir}}/tls:/vault/tls:Z,U"
+      - "{{vault_data_dir}}/tls:/vault/tls:Z"
     env:
       VAULT_ADDR: "http://127.0.0.1:8200"
       VAULT_API_ADDR: "http://127.0.0.1:8200"
@@ -90,6 +94,14 @@
   changed_when: false
 
 # .......................................................................................
+- name: Own vault data/tls as the container's vault user (100:1000)
+  become: false
+  ansible.builtin.command: >
+    podman unshare chown -R 100:1000
+    {{ vault_data_dir }}/data {{ vault_data_dir }}/tls
+  changed_when: false
+
+# .......................................................................................
 - name: Start rootless pod with systemd
   ansible.builtin.shell: |
     export XDG_RUNTIME_DIR=/run/user/{{real_user_uid}}
@@ -108,9 +120,5 @@
   changed_when: false
 
 # .......................................................................................
-# Vault runs as uid=100 (vault user) inside the container. The image entrypoint
-# chowns /vault/config and /vault/logs but not /vault/data or /vault/tls.
-- name: Fix vault data/tls directory ownership for vault container user
-  become: false
-  command: podman exec vault-svc chown -R vault:vault /vault/data /vault/tls
-  changed_when: true
+# (Removed: one-shot `podman exec chown vault:vault /vault/data /vault/tls` — :U undid it
+#  on the next restart. Now: no :U on data/tls + `podman unshare chown` before start.)

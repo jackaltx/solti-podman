@@ -5,11 +5,11 @@
 # Playbooks use direct role invocation — no svc-manage.sh wrapper.
 #
 # Inventory strategy:
-#   links.hosts      → inventory/podma.yml (group structure + *_svc_name host vars)
-#   links.group_vars → inventory/group_vars/ (domain, test_*, service_network, etc.)
-#   extra_vars       → molecule-only vars; also provides 'domain' at inventory
-#                      load time so ansible_host: "podma.{{ domain }}" resolves
-#   host_vars.podma  → connection details (explicit, no Jinja2)
+#   links.hosts      → inventory/hosts/podma.yml (private, solti-inventory) (group structure + *_svc_name host vars)
+#   links.group_vars → inventory/group_vars/ (public *_svc.yml: test vars, Vault lookups)
+#   links.host_vars  → molecule/proxmox/host_vars/podma.yml: connection + molecule-only
+#                      vars (domain, project_root, testing_services). Molecule 26 ignores
+#                      provisioner.extra_vars and inventory.host_vars when links is set.
 #
 # Flow:
 #   prepare:  include_role _state=absent         ← clean slate
@@ -39,23 +39,15 @@ provisioner:
   env:
     ANSIBLE_ROLES_PATH: "${MOLECULE_PROJECT_DIRECTORY}/roles"
     MOLECULE_PLATFORM_NAME: "podma"
-  extra_vars:
-    domain: "${LAB_TLD}"
-    secure_logging: true
   config_options:
     defaults:
       interpreter_python: auto_silent
       host_key_checking: false
   inventory:
     links:
-      hosts: ../../inventory/podma.yml
+      hosts: ../../inventory/hosts/podma.yml
       group_vars: ../../inventory/group_vars
-    host_vars:
-      podma:
-        ansible_host: "podma.${LAB_TLD}"
-        ansible_user: lavender
-        ansible_ssh_private_key_file: ~/.ssh/id_ed25519
-        ansible_connection: ssh
+      host_vars: host_vars
 
 scenario:
   name: proxmox

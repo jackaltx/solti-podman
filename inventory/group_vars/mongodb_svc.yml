@@ -3,7 +3,6 @@
 # Host-specific overrides (mongodb_svc_name) remain in inventory files
 
 debug_level: warn
-mongodb_data_dir: "{{ lookup('env', 'HOME') }}/mongodb-data"
 mongodb_gui_port: 8082
 
 # Credentials from HashiVault — path: kv/infrastructure/<inventory_hostname>/mongodb

@@ -6,8 +6,8 @@ vault_force_reload: false
 # User context for rootless containers (inherited from _base, but defined here for defaults evaluation)
 # ansible_user comes from inventory (lavender, jackaltx, etc.)
 real_user: "{{ ansible_user }}"
-real_user_dir: "{{ ('~' + ansible_user) | expanduser }}"
-real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_facts.getent_passwd is defined else lookup('pipe', 'id -u ' + ansible_user) }}"
+real_user_dir: "{{ ansible_facts.getent_passwd[ansible_user][4] if ansible_user in (ansible_facts.getent_passwd | default({})) else '/home/' + ansible_user }}"  # target-side home (getent), never controller-side ~ expansion
+real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_user in (ansible_facts.getent_passwd | default({})) else lookup('pipe', 'id -u ' + ansible_user) }}"
 
 # TLS Configuration
 # -- Plan is to put this in a private network and use traefik for TLS
@@ -26,6 +26,10 @@ vault_ui_port: 8200 # Same as API port when using integrated UI
 
 # Directory_settings
 vault_data_dir: "{{ real_user_dir }}/vault-data"
+
+# Rootless podman can't mlock (memlock ulimit 8 MB) → "Failed to lock memory" at start.
+# HashiCorp recommends disable_mlock=true with raft storage anyway. Same default as solti-docker.
+vault_disable_mlock: true
 
 # Service naming and URL construction
 hashivault_svc_name: "vault" # Override per host in inventory (primary route)
@@ -88,7 +92,7 @@ vault_raft_node_id: "node1"
 vault_raft_retry_join: [] # List of raft peer addresses
 
 # =======================================================================
-service_network: "example-net"
+service_network: "ct-net"
 service_dns_servers:
   - "1.1.1.1"
   - "8.8.8.8"
@@ -104,7 +108,7 @@ service_properties:
     - "vault.pod"
   data_dir: "{{vault_data_dir}}" # override in playbook
   config_dir: "config"
-  delete_data: "{{lookup('env', 'DELETE_DATA') | default(false) | bool}}"
+  delete_data: "{{ hashivault_delete_data | default(vault_delete_data | default(lookup('env', 'DELETE_DATA') | default(false, true))) | bool }}"  # inventory/playbook var, else DELETE_DATA env
   delete_images: "{{lookup('env', 'DELETE_IMAGES') | default(false) | bool}}"
   container_image: "{{vault_image}}"
   dirs:

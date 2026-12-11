@@ -1,0 +1,23 @@
+---
+# Molecule-only vars for podma (linked as inventory host_vars by molecule.yml).
+# Molecule 26 ignores provisioner.extra_vars and skips inventory.host_vars when
+# `links` is set — so everything the scenario needs lives here.
+
+# connection (overrides the inline vars in inventory/hosts/podma.yml)
+ansible_host: "podma.{{ lookup('env', 'LAB_TLD') }}"
+ansible_user: lavender
+ansible_ssh_private_key_file: ~/.ssh/id_ed25519
+ansible_connection: ssh
+
+# formerly provisioner.extra_vars
+domain: "{{ lookup('env', 'LAB_TLD') }}"
+secure_logging: true
+project_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}"
+report_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}/verify_output"
+testing_services: "{{ lookup('env', 'MOLECULE_SERVICES', default='redis') | split(',') }}"
+
+# Test credentials for services with no kv/infrastructure/podma/<svc> path in Vault.
+# redis + mongodb intentionally NOT set here: their group_vars Vault lookups are exercised.
+elasticsearch_password: "molecule-Test-Passw0rd"
+grafana_admin_password: "molecule-Test-Passw0rd"
+gitea_admin_password: "molecule-Test-Passw0rd"

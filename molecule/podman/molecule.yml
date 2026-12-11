@@ -1,0 +1,129 @@
+---
+dependency:
+  name: galaxy
+  options:
+    requirements-file: ${MOLECULE_EPHEMERAL_DIRECTORY}/requirements.yml
+    ignore-errors: true
+
+driver:
+  name: default
+  options:
+    managed: true
+
+# Testing containers for solti-podman collection
+# These images have systemd, SSH, and necessary tooling
+# Containers will install podman inside themselves for nested container testing
+# Serial execution: Rocky 9 and Rocky 10 only (share same published ports)
+platforms:
+  - name: "uut-rocky9"
+    image: "gitea.{{ domain }}/jackaltx/testing-containers/rocky-ssh:9"
+    network: "containers-net"
+    command: "/sbin/init"
+    privileged: true
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    cgroupns_mode: host
+    publish:
+      - "2224:22" # SSH
+      - "18080:8080" # Traefik HTTP (test port range)
+      - "18443:8443" # Traefik HTTPS (test port range)
+    ssh_host: "127.0.0.1"
+    ssh_port: 2224
+    ssh_user: "jackaltx"
+    connection: ssh
+
+  - name: "uut-rocky10"
+    image: "gitea.{{ domain }}/jackaltx/testing-containers/rocky-ssh:10"
+    network: "containers-net"
+    command: "/sbin/init"
+    privileged: true
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    cgroupns_mode: host
+    publish:
+      - "2225:22" # SSH
+      - "18080:8080" # Traefik HTTP (same ports, serial execution)
+      - "18443:8443" # Traefik HTTPS (same ports, serial execution)
+    ssh_host: "127.0.0.1"
+    ssh_port: 2225
+    ssh_user: "jackaltx"
+    connection: ssh
+
+provisioner:
+  name: ansible
+  log: true
+  env:
+    ANSIBLE_SSH_ARGS: "-o IdentityFile=~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+    ANSIBLE_DEPRECATION_WARNINGS: "False"
+  config_options:
+    defaults:
+      roles_path: roles
+      interpreter_python: auto_silent
+      host_key_checking: false
+      ansible_managed: "Ansible managed"
+  playbooks:
+    create: "../shared/podman/create.yml"
+    prepare: "../shared/podman/prepare.yml"
+    converge: "../shared/podman/converge.yml"
+    verify: "../shared/verify/main.yml"
+    destroy: "../shared/podman/destroy.yml"
+  inventory:
+    group_vars:
+      all:
+        ansible_managed: "Ansible managed"
+        project_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}"
+        report_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}/verify_output"
+        ansible_connection: ssh
+
+        ansible_user: jackaltx # SSH user
+        ansible_ssh_private_key_file: "{{ lookup('env', 'HOME') }}/.ssh/id_ed25519" # SSH key
+
+        # Secure logging control (set to false for debugging credential issues)
+        secure_logging: "{{ lookup('env', 'MOLECULE_SECURE_LOGGING', default='true') | bool }}"
+
+        # Service testing control - comma-separated list
+        testing_services: "{{ lookup('env', 'MOLECULE_SERVICES', default='redis,traefik') | split(',') }}"
+
+        # Domain for container registry (from secrets)
+        domain: "{{ lookup('env', 'LAB_TLD', default='example.com') }}"
+
+        # Container network settings (inside test containers)
+        service_network: "ct-net"
+        service_dns_servers:
+          - 1.1.1.1
+          - 8.8.8.8
+        service_dns_search:
+          - "{{ domain }}"
+
+        # Service state for all services (present/absent)
+        # Test-only credentials: roles refuse the 'changeme' default
+        redis_password: "molecule-Test-Passw0rd"
+        elasticsearch_password: "molecule-Test-Passw0rd"
+        gitea_admin_password: "molecule-Test-Passw0rd"
+        grafana_admin_password: "molecule-Test-Passw0rd"
+        mongodb_root_password: "molecule-Test-Passw0rd"
+        rustfs_access_key: "molecule"
+        rustfs_secret_key: "molecule-Test-Passw0rd"
+
+        redis_state: present
+        traefik_state: present
+        hashivault_state: present
+        elasticsearch_state: present
+        grafana_state: present
+
+        # Service data directories use role defaults ({{real_user_dir}}/service-data)
+        # which are set after real_user_dir is determined from ansible_env.HOME
+
+scenario:
+  name: podman
+  test_sequence:
+    - destroy
+    - create
+    - prepare
+    - converge
+    # - idempotence
+    - verify
+    - destroy
+
+verifier:
+  name: ansible

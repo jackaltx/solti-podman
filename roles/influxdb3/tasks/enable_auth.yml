@@ -9,7 +9,7 @@
     pod: influxdb3.pod
     image: "{{ influxdb3_image }}"
     state: quadlet
-    quadlet_dir: "{{ lookup('env', 'HOME') }}/.config/containers/systemd"
+    quadlet_dir: "{{ real_user_dir }}/.config/containers/systemd"
     volume:
       - "{{ influxdb3_data_dir }}/data:/var/lib/influxdb3/data:z,U"
       - "{{ influxdb3_data_dir }}/plugins:/var/lib/influxdb3/plugins:z,U"

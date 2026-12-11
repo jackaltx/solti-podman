@@ -3,7 +3,6 @@
 # Host-specific overrides (redis_svc_name) remain in inventory files
 
 debug_level: warn
-redis_data_dir: "{{ lookup('env', 'HOME') }}/redis-data"
 # Credentials from HashiVault — path: kv/infrastructure/<inventory_hostname>/redis
 redis_password: "{{ lookup('community.hashi_vault.hashi_vault',
     'kv/data/infrastructure/' + inventory_hostname + '/redis',

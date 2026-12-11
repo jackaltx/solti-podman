@@ -8,14 +8,25 @@
       all:
         hosts: {}
         molecule: {}
+    # MOLECULE_PLATFORM_NAME unset or 'all' → every platform; otherwise just that one
+    platform_filter: "{{ lookup('env', 'MOLECULE_PLATFORM_NAME') | default('all', true) }}"
+    selected_platforms: >-
+      {{ molecule_yml.platforms if platform_filter == 'all'
+         else molecule_yml.platforms | selectattr('name', 'equalto', platform_filter) | list }}
 
   tasks:
+    - name: Fail if MOLECULE_PLATFORM_NAME matches no platform
+      ansible.builtin.assert:
+        that: selected_platforms | length > 0
+        fail_msg: "No platform named '{{ platform_filter }}' in molecule.yml"
+        quiet: true
+
     # .....................................................................
     - name: Create podman network if not exists
       containers.podman.podman_network:
         name: "{{ item.network }}"
         state: present
-      loop: "{{ molecule_yml.platforms }}"
+      loop: "{{ selected_platforms }}"
       when:
         - item.network is defined
         - item.network != ''
@@ -36,15 +47,16 @@
         security_opt:
           - label=disable
       register: result
-      loop: "{{ molecule_yml.platforms }}"
+      loop: "{{ selected_platforms }}"
 
     # .....................................................................
     - name: Fail if container is not running
-      when: >
-        item.container.State.ExitCode != 0 or
-        not item.container.State.Running
-      ansible.builtin.include_tasks:
-        file: tasks/create-fail.yml
+      ansible.builtin.assert:
+        that:
+          - item.container.State.Running
+          - item.container.State.ExitCode == 0
+        fail_msg: "Container {{ item.container.Name }} is not running (exit {{ item.container.State.ExitCode }})"
+        quiet: true
       loop: "{{ result.results }}"
       loop_control:
         label: "{{ item.container.Name }}"
@@ -65,7 +77,7 @@
       ansible.builtin.set_fact:
         molecule_inventory: >
           {{ molecule_inventory | combine(inventory_partial_yaml | from_yaml) }}
-      loop: "{{ molecule_yml.platforms }}"
+      loop: "{{ selected_platforms }}"
       loop_control:
         label: "{{ item.name }}"
 

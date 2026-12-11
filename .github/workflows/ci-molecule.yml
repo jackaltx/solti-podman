@@ -1,5 +1,5 @@
 ---
-name: CI
+name: CI Molecule
 
 on:
   push:
@@ -16,12 +16,12 @@ on:
   workflow_dispatch:
     inputs:
       test_role:
-        description: "Service role to test (redis, elasticsearch, etc.)"
+        description: "Services to test, comma-separated (redis, traefik, ...)"
         required: false
         default: "redis"
 
 env:
-  DEBUG_MODE: save
+  DEBUG_MODE: none
   MOLECULE_NO_LOG: false
   PY_COLORS: 1
   ANSIBLE_FORCE_COLOR: 1
@@ -39,7 +39,7 @@ jobs:
       max-parallel: 3
     env:
       MOLECULE_PLATFORM_NAME: ${{ matrix.platform }}
-      MOLECULE_TEST_ROLE: ${{ github.event.inputs.test_role || 'redis' }}
+      MOLECULE_SERVICES: ${{ github.event.inputs.test_role || 'redis' }}
       ANSIBLE_LOCALHOST_WARNING: false
 
     steps:
@@ -109,7 +109,6 @@ jobs:
 
       - name: Run Molecule tests
         run: molecule test -s github
-        continue-on-error: ${{ env.DEBUG_MODE != 'none' }}
         env:
           IN_GITHUB_CI: true
           LOG_DURATION: "5m"

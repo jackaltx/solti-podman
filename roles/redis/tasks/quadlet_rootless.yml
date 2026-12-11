@@ -6,6 +6,7 @@
     path: "~{{real_user}}/.config/containers/systemd"
     state: directory
     mode: "0700"
+  become: false # as root this leaves ~/.config/containers root-owned → rootless podman can't read its config
 
 - name: Rootless Quadlets must not be run as rootless
   become: false

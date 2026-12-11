@@ -3,8 +3,8 @@
 
 # User detection (immune to become)
 real_user: "{{ ansible_user }}"
-real_user_dir: "{{ ('~' + ansible_user) | expanduser }}"
-real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_facts.getent_passwd is defined else lookup('pipe', 'id -u ' + ansible_user) }}"
+real_user_dir: "{{ ansible_facts.getent_passwd[ansible_user][4] if ansible_user in (ansible_facts.getent_passwd | default({})) else '/home/' + ansible_user }}"  # target-side home (getent), never controller-side ~ expansion
+real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_user in (ansible_facts.getent_passwd | default({})) else lookup('pipe', 'id -u ' + ansible_user) }}"
 
 
 # Installation state
@@ -57,7 +57,7 @@ service_properties:
     - "influxdb3.pod"
   data_dir: "{{influxdb3_data_dir}}"
   config_dir: "config"
-  delete_data: "{{lookup('env', 'DELETE_DATA') | default(true) | bool}}"
+  delete_data: "{{ influxdb3_delete_data | default(lookup('env', 'DELETE_DATA') | default(true, true)) | bool }}"  # inventory/playbook var, else DELETE_DATA env
   delete_images: "{{lookup('env', 'DELETE_IMAGES') | default(false) | bool}}"
   container_image: "{{influxdb3_image}}"
   dirs:

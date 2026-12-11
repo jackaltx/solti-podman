@@ -9,6 +9,8 @@
 #   ./run-proxmox-tests.sh --services redis
 #   ./run-proxmox-tests.sh --services redis,traefik
 
+cd "$(dirname "$(readlink -f "$0")")" || exit 1  # paths below are collection-relative
+
 # Source lab secrets (LAB_TLD, LINODE_TOKEN, etc.)
 if [ -f ~/.secrets/LabProvision ]; then
     source ~/.secrets/LabProvision
@@ -29,8 +31,7 @@ Options:
     -h, --help              Display this help and exit
     -s, --services SVCS    Comma-separated services to test
                            Default: redis,traefik
-                           Valid: redis, traefik, hashivault, elasticsearch,
-                                  minio, mattermost, grafana
+                           Valid: see molecule/vars/services.yml
 
 Examples:
     ${0##*/} --services redis
@@ -62,7 +63,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 # Validate services
-valid_services=("redis" "traefik" "hashivault" "elasticsearch" "minio" "mattermost" "grafana" "gitea" "influxdb3" "mongodb" "obsidian" "conduit")
+valid_services=($(grep -oE '^  [a-z0-9_]+:' molecule/vars/services.yml | tr -d ' :'))  # single source: molecule/vars/services.yml
 IFS=',' read -ra SVCS_ARRAY <<< "$SERVICES"
 for svc in "${SVCS_ARRAY[@]}"; do
     found=0
@@ -106,6 +107,10 @@ source ~/.secrets/LabProvision 2>/dev/null || true
 
 TEMP_OUTPUT=$(mktemp)
 {
+    # Clear molecule state first: with no create/destroy in the sequence, a leftover
+    # prepared=true (e.g. from a manual `molecule prepare`) makes `test` skip the
+    # clean-slate prepare and converge then trips "already prepared".
+    molecule reset -s proxmox 2>&1
     molecule test -s proxmox 2>&1
     echo $? > "$TEMP_OUTPUT"
 } | tee -a "$LOG_FILE"
