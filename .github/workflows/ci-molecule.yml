@@ -106,6 +106,8 @@ jobs:
         run: |
           ansible-galaxy collection install community.general
           ansible-galaxy collection install -r requirements.yml || echo "No requirements.yml found"
+          # Test-only: molecule prepare uses jackaltx.solti_ensemble.podman (not on Galaxy)
+          ansible-galaxy collection install git+https://github.com/jackaltx/solti-ensemble.git,main
 
       - name: Run Molecule tests
         run: molecule test -s github
