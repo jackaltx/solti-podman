@@ -74,13 +74,12 @@ Data Stores:
 
 - **redis** - Key-value cache and message broker
 - **elasticsearch** - Search and analytics engine
-- **minio** - S3-compatible object storage
+- **rustfs** - S3-compatible object storage
 - **mongodb** - Document database
 - **influxdb3** - Time-series metrics database
 
 Applications:
 
-- **mattermost** - Team communication platform
 - **grafana** - Metrics visualization dashboards
 - **gitea** - Lightweight Git hosting
 - **obsidian** - Note-taking and knowledge management
@@ -116,7 +115,7 @@ Applications:
 |---------|---------|-------|------------|-----------|
 | **[Redis](roles/redis/README.md)** | Key-value cache and message broker | 6379, 8081 | `redis-ui.domain.com` | [roles/redis](roles/redis) |
 | **[Elasticsearch](roles/elasticsearch/README.md)** | Search and analytics engine for logs | 9200, 8088 | `elasticsearch.domain.com` | [roles/elasticsearch](roles/elasticsearch) |
-| **[MinIO](roles/minio/README.md)** | S3-compatible object storage | 9000, 9001 | `minio.domain.com` | [roles/minio](roles/minio) |
+| **[rustfs](roles/rustfs/README.md)** | S3-compatible object storage | 9000, 9001 | `rustfs.domain.com` | [roles/rustfs](roles/rustfs) |
 | **[MongoDB](roles/mongodb/README.md)** | NoSQL document database | 27017 | `mongodb.domain.com` | [roles/mongodb](roles/mongodb) |
 | **[InfluxDB3](roles/influxdb3/README.md)** | Time-series database for metrics | 8086 | `influxdb.domain.com` | [roles/influxdb3](roles/influxdb3) |
 
@@ -124,7 +123,6 @@ Applications:
 
 | Service | Purpose | Ports | SSL Domain | Role Path |
 |---------|---------|-------|------------|-----------|
-| **[Mattermost](roles/mattermost/README.md)** | Team communication and notifications | 8065 | `mattermost.domain.com` | [roles/mattermost](roles/mattermost) |
 | **[Grafana](roles/grafana/README.md)** | Metrics visualization and dashboards | 3001 | `grafana.domain.com` | [roles/grafana](roles/grafana) |
 | **[Gitea](roles/gitea/README.md)** | Lightweight Git hosting service | 3000, 2222 | `gitea.domain.com` | [roles/gitea](roles/gitea) |
 | **[Obsidian](roles/obsidian/README.md)** | Note-taking and knowledge management | TBD | `obsidian.domain.com` | [roles/obsidian](roles/obsidian) |
@@ -159,8 +157,8 @@ All services follow a consistent pattern based on the `_base` role:
 ┌─────────────────────────────────────────────────────────────────┐
 │                        Service Layer                           │
 ├─────────────────┬─────────────────┬─────────────────┬─────────────┤
-│     Redis       │  Elasticsearch  │   Mattermost    │   MinIO     │
-│   (Testing)     │   (Analytics)   │  (Communication)│  (Storage)  │
+│     Redis       │  Elasticsearch  │    MongoDB      │   Grafana   │
+│   (Cache)       │   (Analytics)   │   (Documents)   │ (Dashboards)│
 └─────────────────┴─────────────────┴─────────────────┴─────────────┘
                               │
 ┌─────────────────────────────────────────────────────────────────┐
@@ -205,8 +203,8 @@ graph TD
     subgraph "Service Layer"
         Q[Redis]
         R[Elasticsearch] 
-        S[Mattermost]
-        T[MinIO]
+        S[MongoDB]
+        T[Grafana]
     end
     
     subgraph "Infrastructure"
@@ -315,7 +313,7 @@ When Traefik is deployed, all services automatically get SSL termination:
 
 # Now all other services get automatic SSL
 ./svc-manage.sh redis deploy     # → https://redis-ui.yourdomain.com
-./svc-manage.sh mattermost deploy # → https://mattermost.yourdomain.com
+./svc-manage.sh grafana deploy    # → https://grafana.yourdomain.com
 ```
 
 ### DNS Requirements
@@ -383,9 +381,7 @@ solti-podman/
 │   ├── redis/                      # Redis key-value store
 │   ├── elasticsearch/              # Search and analytics
 │   ├── hashivault/                 # Secrets management
-│   ├── mattermost/                 # Team communication
-│   ├── traefik/                    # SSL reverse proxy
-│   └── minio/                      # S3-compatible storage
+│   └── traefik/                    # SSL reverse proxy
 │
 ├── inventory.yml                   # Service configuration
 ├── ansible.cfg                     # Ansible settings
@@ -500,15 +496,14 @@ vim roles/elasticsearch/tasks/prerequisites.yml
 
 **Key Benefits**:
 
-- **Data persists across cycles**: Elasticsearch indices, Mattermost channels, database records remain intact
+- **Data persists across cycles**: Elasticsearch indices, MongoDB collections, database records remain intact
 - **Faster iteration**: No need to recreate test data after each change
 - **True testing**: Work with realistic data throughout development
 
 **Data-Centric Services** (benefit from persistence):
 
 - elasticsearch (indices, mappings)
-- mattermost (channels, messages, users)
-- minio (buckets, objects)
+- mongodb (collections, documents)
 - hashivault (secrets, policies)
 
 **Stateless Services** (less critical):
@@ -528,14 +523,14 @@ elasticsearch_delete_data: true
 
 ```bash
 # Deploy full stack
-for service in traefik redis elasticsearch mattermost; do
+for service in traefik redis elasticsearch mongodb; do
     ./svc-manage.sh $service prepare
     ./svc-manage.sh $service deploy
 done
 
 # Run integration tests
 ./svc-manage.sh traefik verify
-for service in redis elasticsearch mattermost; do
+for service in redis elasticsearch mongodb; do
     ./svc-manage.sh $service verify
 done
 
@@ -571,7 +566,7 @@ Each service supports backup operations:
 
 ```bash
 # Backup critical service data
-for service in hashivault mattermost; do
+for service in hashivault mongodb; do
     ./svc-manage.sh $service backup
 done
 
@@ -588,7 +583,7 @@ done
 
 ```bash
 # Check all service status
-systemctl --user status | grep -E "(redis|elasticsearch|mattermost)"
+systemctl --user status | grep -E "(redis|elasticsearch|mongodb)"
 
 # Resource utilization
 podman stats --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
@@ -604,7 +599,7 @@ podman stats --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
 ./svc-manage.sh elasticsearch deploy
 
 # Configure log forwarding (example)
-for service in redis mattermost; do
+for service in redis mongodb; do
     ./svc-manage.sh $service configure-logging
 done
 
@@ -618,7 +613,6 @@ open https://elasticsearch.yourdomain.com:8088
 # Service-specific metrics
 ./svc-manage.sh redis info
 ./svc-manage.sh elasticsearch stats
-./svc-manage.sh mattermost metrics
 
 # Container resource usage
 podman stats --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.NetIO}}\t{{.BlockIO}}"

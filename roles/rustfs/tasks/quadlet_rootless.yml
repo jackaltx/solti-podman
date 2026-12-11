@@ -1,0 +1,93 @@
+---
+# rustfs as a rootless pod: rustfs-svc in rustfs.pod
+# Everything here runs as the service user (rootless quadlets live under ~/.config).
+
+- name: Rootless quadlets run as the service user
+  become: false
+  block:
+    - name: Ensure quadlet directories exist
+      ansible.builtin.file:
+        path: "{{ real_user_dir }}/{{ item }}"
+        state: directory
+        mode: "0700"
+      loop:
+        - .config/containers/systemd
+        - .config/containers/systemd/env
+
+    - name: Write rustfs environment file (credentials)
+      ansible.builtin.template:
+        src: rustfs.env.j2
+        dest: "{{ real_user_dir }}/.config/containers/systemd/env/rustfs.env"
+        mode: "0600"
+      no_log: "{{ rustfs_no_log }}"
+      notify: restart rustfs
+
+    # ....................................................................................
+    - name: Create rustfs pod Quadlet
+      containers.podman.podman_pod:
+        name: rustfs
+        state: quadlet
+        dns: "{{ service_dns_servers }}"
+        dns_search: "{{ service_dns_search }}"
+        network: "{{ service_network }}"
+        quadlet_dir: "{{ real_user_dir }}/.config/containers/systemd"
+        ports:
+          - "127.0.0.1:{{ rustfs_api_port }}:9000"
+          - "127.0.0.1:{{ rustfs_console_port }}:9001"
+        quadlet_options:
+          - |
+            [Service]
+            Restart=always
+          - |
+            [Install]
+            WantedBy=default.target
+
+    # ....................................................................................
+    - name: Create rustfs server container Quadlet
+      containers.podman.podman_container:
+        name: rustfs-svc
+        pod: rustfs.pod
+        image: "{{ rustfs_image }}"
+        state: quadlet
+        quadlet_dir: "{{ real_user_dir }}/.config/containers/systemd"
+        volume:
+          - "{{ rustfs_data_dir }}/data:/data:Z,U"
+        command: ["/data"]
+        label:
+          traefik.enable: "{{ rustfs_enable_traefik | lower }}"
+          traefik.http.routers.rustfs-api.rule: "Host(`{{ rustfs_svc_name }}.{{ domain }}`)"
+          traefik.http.routers.rustfs-api.entrypoints: "websecure"
+          traefik.http.routers.rustfs-api.service: "rustfs-api"
+          traefik.http.services.rustfs-api.loadbalancer.server.port: "9000"
+          traefik.http.routers.rustfs-console.rule: "Host(`{{ rustfs_console_svc_name }}.{{ domain }}`)"
+          traefik.http.routers.rustfs-console.entrypoints: "websecure"
+          traefik.http.routers.rustfs-console.service: "rustfs-console"
+          traefik.http.services.rustfs-console.loadbalancer.server.port: "9001"
+          traefik.http.routers.rustfs-console.middlewares: "secHeaders@file"
+        quadlet_options:
+          - "EnvironmentFile={{ real_user_dir }}/.config/containers/systemd/env/rustfs.env"
+          - |
+            [Unit]
+            Description=rustfs S3 Server Container
+            After=network-online.target
+          - |
+            [Service]
+            Restart=always
+            TimeoutStartSec=300
+            TimeoutStopSec=70
+          - |
+            [Install]
+            WantedBy=default.target
+
+    # ....................................................................................
+    - name: Reload systemd user daemon
+      ansible.builtin.shell: |
+        export XDG_RUNTIME_DIR=/run/user/{{ real_user_uid }}
+        systemctl --user daemon-reload
+      changed_when: false
+
+    - name: Start rootless pod with systemd
+      ansible.builtin.shell: |
+        export XDG_RUNTIME_DIR=/run/user/{{ real_user_uid }}
+        systemctl --user start {{ service_properties.name }}
+      changed_when: true

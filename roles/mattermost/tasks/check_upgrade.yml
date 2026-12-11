@@ -1,8 +1,0 @@
----
-# check_upgrade.yml - Check if container image updates are available
-# This role uses the common implementation from _base
-# Usage: ./svc-manage.sh -h <host> -i inventory/<host>.yml mattermost check_upgrade
-
-- name: Include _base check_upgrade implementation
-  ansible.builtin.include_tasks:
-    file: ../_base/tasks/check_upgrade.yml

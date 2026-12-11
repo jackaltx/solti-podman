@@ -71,24 +71,6 @@
         name: elasticsearch
         # The role uses elasticsearch_password variable automatically
 
-        # Example of deploying Mattermost using secrets from Vault
-- name: Deploy Mattermost with HashiVault secrets
-  hosts: mattermost_svc
-  gather_facts: true
-  vars:
-  # Use HashiVault for password
-    mattermost_postgres_password: "{{ lookup('hashi_vault', 'secret=kv/data/services/mattermost:mm_db_password') }}"
-
-    # Other Mattermost settings
-    mattermost_state: present
-    mattermost_data_dir: "{{ ansible_facts.user_dir }}/mattermost-data"
-
-  tasks:
-    - name: Include Mattermost role
-      include_role:
-        name: mattermost
-        # The role uses mattermost_postgres_password variable automatically
-
         # Example of deploying Redis using secrets from Vault
 - name: Deploy Redis with HashiVault secrets
   hosts: redis_svc

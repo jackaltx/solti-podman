@@ -1,0 +1,61 @@
+---
+# rustfs — S3-compatible object storage (replaces minio in this collection)
+rustfs_state: present
+
+# Controlled at inventory level via mylab_nolog; override per-run: -e rustfs_no_log=false
+rustfs_no_log: "{{ mylab_nolog | default(true) }}"
+
+# User context for rootless containers
+real_user: "{{ ansible_user }}"
+real_user_dir: "{{ ansible_facts.getent_passwd[ansible_user][4] if ansible_user in (ansible_facts.getent_passwd | default({})) else '/home/' + ansible_user }}"  # target-side home (getent), never controller-side ~ expansion
+real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_user in (ansible_facts.getent_passwd | default({})) else lookup('pipe', 'id -u ' + ansible_user) }}"
+
+# Container settings
+rustfs_version: "latest"
+rustfs_image: "docker.io/rustfs/rustfs:{{ rustfs_version }}"
+
+# Directory settings
+rustfs_data_dir: "{{ real_user_dir }}/rustfs-data"
+
+# Ports (bound to 127.0.0.1; Traefik provides external TLS)
+rustfs_api_port: 9000
+rustfs_console_port: 9001
+rustfs_console_enable: true
+
+# Traefik route names: <name>.<domain> — override per host in inventory
+rustfs_svc_name: "rustfs"
+rustfs_console_svc_name: "rustfs-console"
+rustfs_enable_traefik: true
+
+# Credentials — real values come from group_vars/rustfs_svc.yml (HashiVault:
+# kv/infrastructure/<host>/rustfs → access_key, secret_key). Env fallback for local/molecule.
+rustfs_access_key: "{{ lookup('env', 'RUSTFS_ACCESS_KEY') | default('rustfsadmin', true) }}"
+rustfs_secret_key: "{{ lookup('env', 'RUSTFS_SECRET_KEY') | default('rustfs-molecule-secret', true) }}"
+
+# =======================================================================
+service_network: "ct-net"
+service_dns_servers:
+  - "1.1.1.1"
+  - "8.8.8.8"
+service_dns_search: "example.com"
+
+# =======================================================================
+service_properties:
+  root: "rustfs"
+  name: "rustfs-pod.service"
+  pod_key: "rustfs.pod"
+  quadlets:
+    - "rustfs-svc.container"
+    - "rustfs.pod"
+  data_dir: "{{ rustfs_data_dir }}"
+  config_dir: "config"
+  delete_data: "{{ rustfs_delete_data | default(lookup('env', 'DELETE_DATA') | default(false, true)) | bool }}"  # inventory/playbook var, else DELETE_DATA env
+  delete_images: "{{ lookup('env', 'DELETE_IMAGES') | default(false) | bool }}"
+  image: "{{ rustfs_image }}"
+  container_image: "{{ rustfs_image }}"
+  container_images:
+    - "{{ rustfs_image }}"
+  dirs:
+    - {path: "", mode: "0755"}
+    - {path: "config", mode: "0700"}
+    - {path: "data", mode: "0755"}

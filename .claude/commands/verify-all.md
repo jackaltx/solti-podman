@@ -47,8 +47,6 @@ source $HOME/.secrets/LabProvision && \
   ./svc-manage.sh grafana verify && \
   ./svc-manage.sh hashivault verify && \
   ./svc-manage.sh influxdb3 verify && \
-  ./svc-manage.sh mattermost verify && \
-  ./svc-manage.sh minio verify && \
   ./svc-manage.sh redis verify && \
   ./svc-manage.sh traefik verify
 ```

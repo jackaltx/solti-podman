@@ -21,7 +21,6 @@ inventory/
 │   ├── all.yml                 # Global vars (domain, networking, test vars)
 │   ├── redis_svc.yml           # Redis-specific shared config
 │   ├── elasticsearch_svc.yml   # Elasticsearch-specific shared config
-│   ├── mattermost_svc.yml      # Mattermost-specific shared config
 │   └── ...                     # One file per service group
 │
 ├── localhost.yml               # Local testing inventory (firefly host)

@@ -1,0 +1,53 @@
+---
+# rustfs verify — usable from molecule and: ./svc-manage.sh rustfs verify
+- name: Verify rustfs containers are running
+  ansible.builtin.command: podman ps --filter pod=rustfs --format {% raw %}"{{.Names}}"{% endraw %}
+  register: rustfs_containers
+  changed_when: false
+  become: false
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ real_user_uid }}"
+  failed_when: "'rustfs-svc' not in rustfs_containers.stdout"
+
+# rustfs requires auth on every endpoint, health included: 403 = up and answering.
+- name: Wait for rustfs API
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ rustfs_api_port }}/health/live"
+    status_code: [200, 403]
+  register: rustfs_api
+  until: rustfs_api.status in [200, 403]
+  retries: 30
+  delay: 5
+
+- name: Check rustfs console
+  when: rustfs_console_enable | bool
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ rustfs_console_port }}/"
+    status_code: [200, 301, 302, 307, 403]
+  register: rustfs_console
+  until: rustfs_console.status in [200, 301, 302, 307, 403]
+  retries: 12
+  delay: 5
+
+- name: Get rustfs data usage
+  ansible.builtin.command: du -sh {{ rustfs_data_dir }}/data
+  register: rustfs_disk
+  changed_when: false
+  become: true
+
+- name: Gather verification results
+  ansible.builtin.set_fact:
+    rustfs_verify_status:
+      timestamp: "{{ verify_timestamp | default(now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ')) }}"
+      container_running: "{{ 'rustfs-svc' in rustfs_containers.stdout }}"
+      api_status: "{{ rustfs_api.status }}"
+      console_status: "{{ rustfs_console.status | default('disabled') }}"
+      disk_usage: "{{ rustfs_disk.stdout.split() | first }}"
+
+- name: Display verification summary
+  ansible.builtin.debug:
+    msg:
+      - "=== rustfs Verification ==="
+      - "Container: {{ rustfs_verify_status.container_running }}"
+      - "API: {{ rustfs_verify_status.api_status }} / console: {{ rustfs_verify_status.console_status }}"
+      - "Data: {{ rustfs_verify_status.disk_usage }}"

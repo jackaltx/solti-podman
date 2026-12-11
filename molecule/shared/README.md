@@ -565,10 +565,10 @@ Service-specific verification stays in service role:
 
 ```bash
 # Edit service verification
-vim roles/mattermost/tasks/verify.yml
+vim roles/redis/tasks/verify.yml
 
 # Test it
-MOLECULE_SERVICES=mattermost molecule verify -s podman
+MOLECULE_SERVICES=redis molecule verify -s podman
 ```
 
 ## Troubleshooting Shared Infrastructure

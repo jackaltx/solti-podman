@@ -4,7 +4,7 @@
 #
 # Pattern: Central host registry + capability groups
 # - Top level 'mylab' group = central host registry (all known service hosts)
-# - Children groups = service capabilities (mattermost_svc, redis_svc, etc.)
+# - Children groups = service capabilities (redis_svc, gitea_svc, etc.)
 # - Hosts can belong to multiple capability groups
 # - When targeting specific host with -h, it inherits all group vars from its capability groups
 
@@ -30,11 +30,6 @@ all:
 
       children:
         # ========================================
-        mattermost_svc:
-          hosts:
-            podma:
-              # host_vars
-              mattermost_svc_name: "mm-podma"
 
         # ========================================
         elasticsearch_svc:
@@ -67,11 +62,6 @@ all:
               traefik_svc_name: "traefik-podma"
 
         # ========================================
-        minio_svc:
-          hosts:
-            podma:
-              minio_api_svc_name: "minio-podma"
-              minio_console_svc_name: "minio-console-podma" # Console is built-in, this is just for Traefik routing
 
         # ========================================
         grafana_svc:
@@ -106,8 +96,3 @@ all:
               obsidian_svc_name: "obsidian-podma"
 
         # ========================================
-        conduit_svc:
-          hosts:
-            firefly:
-              # host_vars
-              conduit_svc_name: "conduit-podma"
