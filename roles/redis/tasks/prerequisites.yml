@@ -50,7 +50,7 @@
     # Configure system settings for Redis
     # Note: This will fail in containers, which is expected and safe
     - name: Configure memory overcommit
-      sysctl:
+      ansible.posix.sysctl:
         name: vm.overcommit_memory
         value: "1"
         sysctl_set: true
