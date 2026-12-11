@@ -136,6 +136,14 @@
             mode: "0644"
           loop: [subuid, subgid]
 
+        # newuidmap/newgidmap need setuid or file caps. File caps can be lost in image
+        # layers (seen on the ghcr.io images in CI: "should have setuid or have filecaps setuid").
+        - name: Ensure newuidmap/newgidmap are setuid
+          ansible.builtin.file:
+            path: "{{ item }}"
+            mode: "u+s"
+          loop: [/usr/bin/newuidmap, /usr/bin/newgidmap]
+
         # Native overlay can't use an upperdir that is itself on overlay (the test
         # container's root) → "rootfs-overlay: creating overlay failed ... invalid argument".
         - name: Ensure fuse-overlayfs is installed
