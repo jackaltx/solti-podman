@@ -61,6 +61,18 @@
         loop_var: quadlet_item
 
     # .................................................................
+    # Env files hold credentials and are re-templated on every deploy, so they go on
+    # every absent (not only with delete_data). Convention: env/<root>.env; roles with
+    # other names can set service_properties.env_files.
+    - name: Remove env files
+      ansible.builtin.file:
+        path: "{{ real_user_dir }}/.config/containers/systemd/env/{{ env_item }}"
+        state: absent
+      loop: "{{ service_properties.env_files | default([service_properties.root ~ '.env']) }}"
+      loop_control:
+        loop_var: env_item
+
+    # .................................................................
     # This removes the pod/container services from systemd
     # SMELL this is for rootless!!!
     - name: Reload systemd user daemon
