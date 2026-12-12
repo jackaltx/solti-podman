@@ -338,7 +338,7 @@ service_dns_search: "yourdomain.com"
 
 ### Minimum Requirements
 
-- **OS**: RHEL 9+, CentOS 9+, Debian 12+, Ubuntu 22.04+
+- **OS**: RHEL-family 9+ (RHEL, Rocky, Alma). Debian/Ubuntu are not supported.
 - **Podman**: 4.x or later
 - **systemd**: User services enabled (`loginctl enable-linger $USER`)
 - **Memory**: 4GB RAM minimum, 8GB recommended
@@ -354,13 +354,9 @@ service_dns_search: "yourdomain.com"
 ### Prerequisites Installation
 
 ```bash
-# RHEL/CentOS/Rocky Linux
-sudo dnf install podman ansible-core python3-pip
-pip3 install --user containers.podman
-
-# Debian/Ubuntu  
-sudo apt install podman ansible python3-pip
-pip3 install --user containers.podman
+# RHEL / Rocky / Alma
+sudo dnf install podman ansible-core
+ansible-galaxy collection install jackaltx.solti_podman   # pulls containers.podman etc.
 
 # Enable user services
 loginctl enable-linger $USER
@@ -730,7 +726,7 @@ The script syntax for reference (works in GitHub CI):
 ./run-podman-tests.sh --services redis
 
 # View test results
-cat verify_output/debian/consolidated_test_report.md
+cat verify_output/latest_test.out
 ```
 
 See [molecule/README.md](molecule/README.md) for comprehensive testing documentation and explanation of the nested container limitation.

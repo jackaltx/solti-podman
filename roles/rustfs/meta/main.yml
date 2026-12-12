@@ -9,8 +9,4 @@ galaxy_info:
   platforms:
     - name: EL
       versions: ["9", "10"]
-    - name: Debian
-      versions: [bookworm, trixie]
-    - name: Ubuntu
-      versions: [noble]
 dependencies: []

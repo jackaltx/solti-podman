@@ -20,26 +20,8 @@ driver:
     managed: true
 
 platforms:
-  - name: "uut-deb12"
-    image: "ghcr.io/jackaltx/testing-containers/debian-ssh:12"
-    network: "containers-net"
-    command: "/sbin/init"
-    privileged: true
-    volumes:
-      - /sys/fs/cgroup:/sys/fs/cgroup:rw
-    cgroupns_mode: host
-
   - name: "uut-rocky9"
     image: "ghcr.io/jackaltx/testing-containers/rocky-ssh:9"
-    network: "containers-net"
-    command: "/sbin/init"
-    privileged: true
-    volumes:
-      - /sys/fs/cgroup:/sys/fs/cgroup:rw
-    cgroupns_mode: host
-
-  - name: "uut-ubu24"
-    image: "ghcr.io/jackaltx/testing-containers/ubuntu-ssh:24"
     network: "containers-net"
     command: "/sbin/init"
     privileged: true

@@ -6,7 +6,7 @@ readme: README.md
 authors:
   - Jackaltx <jack@jackaltx.com>
 
-description: Rootless Podman container services with Quadlet/systemd integration for RHEL, Debian, and Ubuntu
+description: Rootless Podman container services with Quadlet/systemd integration for RHEL-family hosts (RHEL, Rocky, Alma)
 license:
   - MIT
 tags:

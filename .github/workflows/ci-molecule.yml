@@ -33,7 +33,6 @@ jobs:
     timeout-minutes: 60
     strategy:
       matrix:
-        # platform: ["uut-deb12" , 'uut-rocky9', 'uut-ubu24']
         platform: ["uut-rocky9"]
       fail-fast: false
       max-parallel: 3
@@ -85,14 +84,8 @@ jobs:
       - name: Pull container images
         run: |
           case ${{ matrix.platform }} in
-            uut-deb12)
-              podman pull ghcr.io/jackaltx/testing-containers/debian-ssh:12
-              ;;
             uut-rocky9)
               podman pull ghcr.io/jackaltx/testing-containers/rocky-ssh:9
-              ;;
-            uut-ubu24)
-              podman pull ghcr.io/jackaltx/testing-containers/ubuntu-ssh:24
               ;;
           esac
 
