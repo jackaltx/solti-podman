@@ -1,65 +1,49 @@
 ---
-# Prepare a remote host for rootless Podman container deployment
-# Usage: ansible-playbook -K -i inventory.yml prepare-podman-host.yml --limit podma
+# Prepare a RHEL-family host (RHEL, Rocky, Alma) for rootless Podman services.
+#
+# Usage:
+#   ansible-playbook -K -i inventory/<host>.yml playbooks/prepare-podman-host.yml --limit <host>
+#
+# Targets `all` by default so --limit chooses the host; override with -e target_hosts=<group>.
 - name: Prepare host for rootless Podman
-  hosts: podma
+  hosts: "{{ target_hosts | default('all') }}"
   become: true
 
   vars:
     target_user: "{{ ansible_user }}"
 
-  tasks:
-    # Install podman packages directly (skip solti-ensemble role due to v1 registries bug)
-    - name: Update package cache (Debian)
-      ansible.builtin.apt:
-        update_cache: true
-      when: ansible_os_family == "Debian"
+  pre_tasks:
+    - name: Require a RHEL-family host
+      ansible.builtin.assert:
+        that: ansible_os_family == "RedHat"
+        fail_msg: "solti-podman supports RHEL-family hosts only (found {{ ansible_distribution }})"
 
-    - name: Install podman packages
-      ansible.builtin.package:
+  tasks:
+    - name: Install Podman and rootless container tools
+      ansible.builtin.dnf:
         name:
           - podman
           - crun
-        state: present
-
-    - name: Install podman-compose (Debian only)
-      ansible.builtin.package:
-        name: podman-compose
-        state: present
-      when: ansible_os_family == "Debian"
-
-    # Rocky9/RHEL specific - ensure container-tools are available
-    - name: Install additional container tools (RHEL/Rocky)
-      when: ansible_os_family == "RedHat"
-      ansible.builtin.dnf:
-        name:
           - container-selinux
           - slirp4netns
           - fuse-overlayfs
         state: present
 
-    # Remove broken v1 registries config if present
-    - name: Remove broken site-registries.conf (v1 format bug)
-      ansible.builtin.file:
-        path: /etc/containers/registries.conf.d/site-registries.conf
-        state: absent
-
     - name: Enable lingering for target user
       ansible.builtin.command: "loginctl enable-linger {{ target_user }}"
-      register: linger_result
-      changed_when: linger_result.rc == 0
-      failed_when: false
+      args:
+        creates: "/var/lib/systemd/linger/{{ target_user }}"
 
-    - name: Verify linger is enabled
+    - name: Check linger status
       ansible.builtin.command: "loginctl show-user {{ target_user }} --property=Linger"
       register: linger_check
       changed_when: false
 
-    - name: Display linger status
-      ansible.builtin.debug:
-        msg: "Linger status: {{ linger_check.stdout }}"
+    - name: Assert linger is enabled
+      ansible.builtin.assert:
+        that: linger_check.stdout == "Linger=yes"
+        fail_msg: "Linger is not enabled for {{ target_user }}: {{ linger_check.stdout }}"
 
-    # Enable user systemd services (run as target user)
     - name: Enable podman socket for user
       become: false
       ansible.builtin.systemd:
@@ -68,7 +52,7 @@
         enabled: true
         scope: user
 
-    - name: Verify podman is working for user
+    - name: Verify podman works for user
       become: false
       ansible.builtin.command: podman info --format json
       register: podman_info
