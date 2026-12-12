@@ -1,51 +1,51 @@
 ---
 - name: Verify Traefik pod is running
-  command: podman pod ps --format {% raw %}"{{.Name}}"{% endraw %}
+  ansible.builtin.command: podman pod ps --format {% raw %}"{{.Name}}"{% endraw %}
   register: pod_status
   failed_when: "'traefik' not in pod_status.stdout"
   changed_when: false
 
 - name: Show pod status
-  debug:
+  ansible.builtin.debug:
     var: pod_status.stdout_lines
 
 - name: Verify Traefik container is running
-  command: podman ps --format {% raw %}"{{.Names}}"{% endraw %} --filter "pod=traefik"
+  ansible.builtin.command: podman ps --format {% raw %}"{{.Names}}"{% endraw %} --filter "pod=traefik"
   register: container_status
   failed_when: "'traefik' not in container_status.stdout"
   changed_when: false
 
 - name: Show container status
-  debug:
+  ansible.builtin.debug:
     var: container_status.stdout_lines
 
 - name: Check Traefik API health
-  uri:
+  ansible.builtin.uri:
     url: "http://127.0.0.1:{{ traefik_dashboard_port }}/api/rawdata"
     return_content: true
   register: health_check
   ignore_errors: true
 
 - name: Show health check result
-  debug:
+  ansible.builtin.debug:
     var: health_check
 
 - name: Verify network configuration
-  command: podman network inspect {{ service_network }}
+  ansible.builtin.command: podman network inspect {{ service_network }}
   register: network_info
   changed_when: false
 
 - name: Show network info
-  debug:
+  ansible.builtin.debug:
     var: network_info.stdout_lines
 
 - name: Check ACME configuration
-  stat:
+  ansible.builtin.stat:
     path: "{{ traefik_data_dir }}/acme/acme.json"
   register: acme_file
 
 - name: Show ACME file status
-  debug:
+  ansible.builtin.debug:
     msg: "ACME file exists: {{ acme_file.stat.exists }}"
 
 # ...................................................................................

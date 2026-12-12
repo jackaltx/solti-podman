@@ -11,24 +11,24 @@
     msg:
       - "=========================================="
       - "TRAEFIK DEVELOPMENT SETUP REMINDER:"
-      - "1. Dashboard will be at: http://localhost:{{traefik_dashboard_port}}"
-      - "2. Domain configured: {{domain}}"
-      - "3. DNS provider: Linode (token: {{'SET' if traefik_linode_token else 'NOT SET'}})"
-      - "4. Ensure *.{{domain}} points to this machine"
+      - "1. Dashboard will be at: http://localhost:{{ traefik_dashboard_port }}"
+      - "2. Domain configured: {{ domain }}"
+      - "3. DNS provider: Linode (token: {{ 'SET' if traefik_linode_token else 'NOT SET' }})"
+      - "4. Ensure *.{{ domain }} points to this machine"
       - "=========================================="
 
 - name: Template Traefik configuration
   become: false
-  template:
+  ansible.builtin.template:
     src: traefik.yaml.j2
-    dest: "{{traefik_data_dir}}/config/traefik.yaml"
+    dest: "{{ traefik_data_dir }}/config/traefik.yaml"
     mode: "0640"
 
 - name: Template Traefik dynamic configuration
   become: false
-  template:
+  ansible.builtin.template:
     src: traefik-dynamic.yaml.j2
-    dest: "{{traefik_data_dir}}/config/traefik-dynamic.yaml"
+    dest: "{{ traefik_data_dir }}/config/traefik-dynamic.yaml"
     mode: "0640"
 
 # .......................................................................
@@ -40,13 +40,13 @@
       when: ansible_facts['os_family'] == "RedHat" and ansible_facts['selinux']['status'] == "enabled"
       block:
         - name: Set SELinux context for data directories
-          ansible.builtin.sefcontext:
-            target: "{{traefik_data_dir}}(/.*)?"
+          community.general.sefcontext:
+            target: "{{ traefik_data_dir }}(/.*)?"
             setype: container_file_t
             state: present
 
         - name: Apply SELinux context
-          ansible.builtin.command: restorecon -R -v "{{traefik_data_dir}}"
+          ansible.builtin.command: restorecon -R -v "{{ traefik_data_dir }}"
           register: restorecon_result
           changed_when: restorecon_result.rc == 0
 

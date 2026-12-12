@@ -1,29 +1,29 @@
 ---
 # ...................................................................................
 - name: Verify Elasticsearch pod is running
-  command: podman pod ps --format {% raw %}"{{.Name}}"{% endraw %}
+  ansible.builtin.command: podman pod ps --format {% raw %}"{{.Name}}"{% endraw %}
   register: pod_status
   failed_when: "'elasticsearch' not in pod_status.stdout"
   changed_when: false
 
 - name: Show pod status
-  debug:
+  ansible.builtin.debug:
     var: pod_status.stdout_lines
 
 # ...................................................................................
 - name: Verify Elasticsearch containers are running
-  command: podman ps --format {% raw %}"{{.Names}}"{% endraw %} --filter "pod=elasticsearch"
+  ansible.builtin.command: podman ps --format {% raw %}"{{.Names}}"{% endraw %} --filter "pod=elasticsearch"
   register: container_status
   # failed_when: "'elasticsearch-svc' not in container_status.stdout"
   changed_when: false
 
 - name: Show container status
-  debug:
+  ansible.builtin.debug:
     var: container_status.stdout_lines
 
 # ...................................................................................
 - name: Wait for Elasticsearch to be ready
-  command: >
+  ansible.builtin.command: >
     podman exec elasticsearch-svc
     curl -s -u elastic:{{ elasticsearch_password }}
     http://localhost:9200/_cluster/health
@@ -36,7 +36,7 @@
 
 # ...................................................................................
 - name: Show cluster health
-  command: >
+  ansible.builtin.command: >
     podman exec elasticsearch-svc
     curl -s -u elastic:{{ elasticsearch_password }}
     http://localhost:9200/_cluster/health?pretty
@@ -45,12 +45,12 @@
   no_log: true
 
 - name: Display cluster health
-  debug:
+  ansible.builtin.debug:
     var: cluster_health.stdout_lines
 
 # ...................................................................................
 - name: Get Elasticsearch info
-  command: >
+  ansible.builtin.command: >
     podman exec elasticsearch-svc
     curl -s -u elastic:{{ elasticsearch_password }}
     http://localhost:9200/?pretty
@@ -59,12 +59,12 @@
   no_log: true
 
 - name: Display Elasticsearch info
-  debug:
+  ansible.builtin.debug:
     var: es_info.stdout_lines
 
 # ...................................................................................
 - name: Create test document
-  uri:
+  ansible.builtin.uri:
     url: "http://localhost:9200/{{ test_index }}/_doc?refresh=true"
     method: POST
     user: elastic
@@ -79,12 +79,12 @@
   no_log: true
 
 - name: Show index result
-  debug:
+  ansible.builtin.debug:
     var: index_result.json
 
 # ...................................................................................
 - name: Search test document
-  command: >
+  ansible.builtin.command: >
     podman exec elasticsearch-svc
     curl -s -u elastic:{{ elasticsearch_password }}
     "http://localhost:9200/{{ test_index }}/_search?pretty"
@@ -93,12 +93,12 @@
   no_log: true
 
 - name: Show search result
-  debug:
+  ansible.builtin.debug:
     var: search_result.stdout_lines
 
 # ...................................................................................
 - name: Get memory stats
-  command: >
+  ansible.builtin.command: >
     podman exec elasticsearch-svc
     curl -s -u elastic:{{ elasticsearch_password }}
     http://localhost:9200/_nodes/stats/jvm?pretty
@@ -107,13 +107,13 @@
   no_log: true
 
 - name: Show memory usage
-  debug:
+  ansible.builtin.debug:
     msg: "{{ memory_stats.stdout | from_json | json_query('nodes.*.jvm.mem.heap_used_percent') }}"
 
 # ...................................................................................
 # Cleanup
 - name: Delete test index
-  command: >
+  ansible.builtin.command: >
     podman exec elasticsearch-svc
     curl -s -u elastic:{{ elasticsearch_password }}
     -X DELETE "http://localhost:9200/{{ test_index }}"
@@ -140,6 +140,7 @@
     msg:
       - "=== Elasticsearch Verification ==="
       - "Pod: {{ elasticsearch_verify_status.pod_running }} / container: {{ elasticsearch_verify_status.container_running }}"
-      - "Cluster: {{ elasticsearch_verify_status.cluster_status }} ({{ elasticsearch_verify_status.number_of_nodes }} nodes, {{ elasticsearch_verify_status.active_shards }} shards)"
+      - "Cluster: {{ elasticsearch_verify_status.cluster_status }} ({{ elasticsearch_verify_status.number_of_nodes }} nodes, {{ elasticsearch_verify_status.active_shards
+        }} shards)"
       - "Version: {{ elasticsearch_verify_status.version }}, Heap: {{ elasticsearch_verify_status.heap_used_percent }}%"
       - "Data test: write={{ elasticsearch_verify_status.index_write_status }}, search={{ elasticsearch_verify_status.index_search_rc }}"

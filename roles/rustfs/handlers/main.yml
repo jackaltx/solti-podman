@@ -1,5 +1,5 @@
 ---
-- name: restart rustfs
+- name: Restart rustfs
   ansible.builtin.systemd:
     name: "{{ service_properties.name }}"
     state: restarted

@@ -4,7 +4,7 @@
 # TODO: test idempotence
 # ....................................................................................
 
-- name: svc-manage.sh script runs with sudo, but this is a non-privilege
+- name: Svc-manage.sh script runs with sudo, but this is a non-privilege
   become: false
   block:
     #
@@ -98,13 +98,13 @@
     # ................................
     - name: Remove configuration
       become: true
-      file:
+      ansible.builtin.file:
         path: "{{ service_properties.data_dir }}"
         state: absent
 
     # ................................
     - name: Remove systemd files
-      file:
+      ansible.builtin.file:
         path: "{{ item }}"
         state: absent
       with_fileglob:
@@ -122,7 +122,7 @@
     # Remove multiple images if container_images list exists (preferred)
     - name: Remove container images (multiple)
       when: service_properties.container_images is defined
-      command: podman rmi {{ image_item }}
+      ansible.builtin.command: podman rmi {{ image_item }}
       loop: "{{ service_properties.container_images }}"
       loop_control:
         loop_var: image_item
@@ -136,7 +136,7 @@
       when:
         - service_properties.container_images is defined
         - image_removal_multi.changed
-      debug:
+      ansible.builtin.debug:
         msg: "Removed images: {{ service_properties.container_images | join(', ') }}"
 
     # Fallback: Remove single image (for services with only container_image defined)
@@ -144,7 +144,7 @@
       when:
         - service_properties.container_images is not defined
         - service_properties.container_image is defined
-      command: podman rmi {{ service_properties.container_image }}
+      ansible.builtin.command: podman rmi {{ service_properties.container_image }}
       register: image_removal_single
       failed_when:
         - image_removal_single.rc != 0
@@ -156,5 +156,5 @@
         - service_properties.container_images is not defined
         - service_properties.container_image is defined
         - image_removal_single.rc == 0
-      debug:
+      ansible.builtin.debug:
         msg: "Removed image: {{ service_properties.container_image }}"

@@ -4,7 +4,8 @@
 # User detection (immune to become)
 real_user: "{{ ansible_user }}"
 real_user_dir: "{{ ansible_facts.getent_passwd[ansible_user][4] if ansible_user in (ansible_facts.getent_passwd | default({})) else '/home/' + ansible_user }}"  # target-side home (getent), never controller-side ~ expansion
-real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_user in (ansible_facts.getent_passwd | default({})) else lookup('pipe', 'id -u ' + ansible_user) }}"
+real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_user in (ansible_facts.getent_passwd | default({})) else lookup('pipe', 'id -u ' + ansible_user)
+  }}"
 
 # Container images
 mongodb_image: "docker.io/library/mongo:7.0"
@@ -43,10 +44,10 @@ service_properties:
     - "{{ mongodb_image }}"
     - "{{ mongodb_express_image }}"
   dirs:
-    - {path: "", mode: "0755"}
-    - {path: "config", mode: "0755"}
-    - {path: "data", mode: "0755"}
-    - {path: "logs", mode: "0755"}
+    - { path: "", mode: "0755" }
+    - { path: "config", mode: "0755" }
+    - { path: "data", mode: "0755" }
+    - { path: "logs", mode: "0755" }
   ports:
     - "127.0.0.1:{{ mongodb_port }}:27017"
     - "127.0.0.1:{{ mongodb_gui_port }}:8081"

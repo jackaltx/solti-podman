@@ -1,13 +1,13 @@
 ---
 # ....................................................................................
 - name: Verify Vault pod is running
-  command: podman pod ps --format {% raw %}"{{.Name}}"{% endraw %}
+  ansible.builtin.command: podman pod ps --format {% raw %}"{{.Name}}"{% endraw %}
   register: pod_status
   failed_when: "'vault' not in pod_status.stdout"
   changed_when: false
 
 - name: Show pod status
-  debug:
+  ansible.builtin.debug:
     var: pod_status.stdout_lines
 
 # ....................................................................................
@@ -16,17 +16,17 @@
 #        "vault-svc"
 
 - name: Verify Vault container is running
-  command: podman ps --format {% raw %}"{{.Names}}"{% endraw %} --filter "pod=vault"
+  ansible.builtin.command: podman ps --format {% raw %}"{{.Names}}"{% endraw %} --filter "pod=vault"
   register: container_status
   changed_when: false
 
 - name: Show container status
-  debug:
+  ansible.builtin.debug:
     var: container_status.stdout_lines
 
 # ....................................................................................
 - name: Check Vault seal status
-  uri:
+  ansible.builtin.uri:
     url: "http://localhost:{{ vault_api_port }}/v1/sys/seal-status"
     method: GET
     return_content: true
@@ -35,7 +35,7 @@
   failed_when: false
 
 - name: Show Vault seal status
-  debug:
+  ansible.builtin.debug:
     msg:
       - "Version: {{ seal_status.json.version | default('unknown') }}"
       - "Initialized: {{ seal_status.json.initialized | default('unknown') }}"
@@ -44,13 +44,13 @@
   when: seal_status.status == 200
 
 - name: Warn if Vault API not accessible
-  debug:
+  ansible.builtin.debug:
     msg: "WARNING: Vault API not accessible (HTTP {{ seal_status.status }})"
   when: seal_status.status != 200
 
 # ....................................................................................
 - name: Check Vault health
-  uri:
+  ansible.builtin.uri:
     url: "http://localhost:{{ vault_api_port }}/v1/sys/health"
     method: GET
     return_content: true
@@ -60,7 +60,7 @@
   failed_when: false
 
 - name: Show Vault health status
-  debug:
+  ansible.builtin.debug:
     msg:
       - "Initialized: {{ health_status.json.initialized | default('unknown') }}"
       - "Sealed: {{ health_status.json.sealed | default('unknown') }}"
@@ -71,14 +71,14 @@
 
 # ....................................................................................
 - name: Check systemd service status
-  command: systemctl --user status vault-pod  # noqa: command-instead-of-module (status output is displayed)
+  ansible.builtin.command: systemctl --user status vault-pod # noqa: command-instead-of-module (status output is displayed)
   become: false
   register: systemd_status
   changed_when: false
   failed_when: false
 
 - name: Show systemd service uptime
-  debug:
+  ansible.builtin.debug:
     msg: "{{ systemd_status.stdout_lines | select('match', '^\\s*(Active|Memory|CPU)') | list }}"
   when: systemd_status.rc == 0
 

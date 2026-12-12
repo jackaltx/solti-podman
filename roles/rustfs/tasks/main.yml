@@ -8,7 +8,7 @@
 
 - name: Validate state parameter
   ansible.builtin.fail:
-    msg: "rustfs_state must be one of: prepare, present, absent. Current value: {{rustfs_state}}"
+    msg: "rustfs_state must be one of: prepare, present, absent. Current value: {{ rustfs_state }}"
   when: rustfs_state not in ['prepare', 'present', 'absent']
 
 # =======================================================================
@@ -20,12 +20,12 @@
   block:
     - name: Check if already prepared
       ansible.builtin.stat:
-        path: "{{rustfs_data_dir}}"
+        path: "{{ rustfs_data_dir }}"
       register: data_dir_check
 
     - name: Fail if already prepared
       ansible.builtin.fail:
-        msg: "rustfs appears to be already prepared. Directory {{rustfs_data_dir}} exists."
+        msg: "rustfs appears to be already prepared. Directory {{ rustfs_data_dir }} exists."
       when: data_dir_check.stat.exists
 
     # ............................................................
@@ -34,12 +34,12 @@
         file: ../_base/tasks/prepare.yml
 
     - name: Set deployment success
-      set_fact:
+      ansible.builtin.set_fact:
         deployment_status: "success"
 
   rescue:
     - name: Capture prepare failure details
-      set_fact:
+      ansible.builtin.set_fact:
         deployment_status: "failed"
         deployment_error: "{{ ansible_failed_result.msg | default('Unknown error during prepare') }}"
         deployment_task: "{{ ansible_failed_task.name | default('Unknown task') }}"
@@ -54,7 +54,7 @@
   block:
     - name: Check if directories exist
       ansible.builtin.stat:
-        path: "{{rustfs_data_dir}}/{{service_properties.config_dir}}"
+        path: "{{ rustfs_data_dir }}/{{ service_properties.config_dir }}"
       register: config_dir_check
       changed_when: false
 
@@ -73,12 +73,12 @@
       ansible.builtin.include_tasks: quadlet_rootless.yml
 
     - name: Set deployment success
-      set_fact:
+      ansible.builtin.set_fact:
         deployment_status: "success"
 
   rescue:
     - name: Capture deployment failure details
-      set_fact:
+      ansible.builtin.set_fact:
         deployment_status: "failed"
         deployment_error: "{{ ansible_failed_result.msg | default('Unknown error during deployment') }}"
         deployment_task: "{{ ansible_failed_task.name | default('Unknown task') }}"
@@ -99,12 +99,12 @@
         service_state: absent
 
     - name: Set deployment success
-      set_fact:
+      ansible.builtin.set_fact:
         deployment_status: "success"
 
   rescue:
     - name: Capture cleanup failure details
-      set_fact:
+      ansible.builtin.set_fact:
         deployment_status: "failed"
         deployment_error: "{{ ansible_failed_result.msg | default('Unknown error during cleanup') }}"
         deployment_task: "{{ ansible_failed_task.name | default('Unknown task') }}"
@@ -113,7 +113,7 @@
 # =======================================================================
 # MATRIX EVENT
 # =======================================================================
-- name: send matrix event
+- name: Send matrix event
   ansible.builtin.include_tasks:
     file: "../_base/tasks/matrix_event.yml"
 

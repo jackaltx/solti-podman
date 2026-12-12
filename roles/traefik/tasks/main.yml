@@ -8,7 +8,7 @@
 
 - name: Validate state parameter
   ansible.builtin.fail:
-    msg: "traefik_state must be one of: prepare, present, absent. Current value: {{traefik_state}}"
+    msg: "traefik_state must be one of: prepare, present, absent. Current value: {{ traefik_state }}"
   when: traefik_state not in ['prepare', 'present', 'absent']
 
 # =======================================================================
@@ -20,12 +20,12 @@
   block:
     - name: Check if already prepared
       ansible.builtin.stat:
-        path: "{{traefik_data_dir}}"
+        path: "{{ traefik_data_dir }}"
       register: data_dir_check
 
     - name: Fail if already prepared
       ansible.builtin.fail:
-        msg: "traefik appears to be already prepared. Directory {{traefik_data_dir}} exists."
+        msg: "traefik appears to be already prepared. Directory {{ traefik_data_dir }} exists."
       when: data_dir_check.stat.exists
 
     # ............................................................
@@ -48,7 +48,7 @@
         file: "../_base/tasks/networks.yml"
 
     - name: Deploy Traefik with appropriate privileges
-      ansible.builtin.include_tasks: "quadlet_{{'privileged' if traefik_privileged else 'rootless'}}.yml"
+      ansible.builtin.include_tasks: "quadlet_{{ 'privileged' if traefik_privileged else 'rootless' }}.yml"
 
 # =======================================================================
 # CLEANUP
@@ -67,6 +67,6 @@
 # =======================================================================
 # MATRIX EVENT
 # =======================================================================
-- name: send matrix event
+- name: Send matrix event
   ansible.builtin.include_tasks:
     file: "../_base/tasks/matrix_event.yml"

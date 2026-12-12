@@ -7,7 +7,8 @@ vault_force_reload: false
 # ansible_user comes from inventory (lavender, jackaltx, etc.)
 real_user: "{{ ansible_user }}"
 real_user_dir: "{{ ansible_facts.getent_passwd[ansible_user][4] if ansible_user in (ansible_facts.getent_passwd | default({})) else '/home/' + ansible_user }}"  # target-side home (getent), never controller-side ~ expansion
-real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_user in (ansible_facts.getent_passwd | default({})) else lookup('pipe', 'id -u ' + ansible_user) }}"
+real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_user in (ansible_facts.getent_passwd | default({})) else lookup('pipe', 'id -u ' + ansible_user)
+  }}"
 
 # TLS Configuration
 # -- Plan is to put this in a private network and use traefik for TLS
@@ -34,11 +35,11 @@ vault_disable_mlock: true
 # Service naming and URL construction
 hashivault_svc_name: "vault" # Override per host in inventory (primary route)
 hashivault_alt_svc_name: "hashivault" # Override per host in inventory (alternate route)
-hashivault_fqdn: "{{hashivault_svc_name}}.{{domain}}"
-hashivault_fqdn_alt: "{{hashivault_alt_svc_name}}.{{domain}}"
+hashivault_fqdn: "{{ hashivault_svc_name }}.{{ domain }}"
+hashivault_fqdn_alt: "{{ hashivault_alt_svc_name }}.{{ domain }}"
 hashivault_external_port: 8080 # Port users access through Traefik
-hashivault_external_url: "https://{{hashivault_fqdn}}:{{hashivault_external_port}}"
-hashivault_external_url_alt: "https://{{hashivault_fqdn_alt}}:{{hashivault_external_port}}"
+hashivault_external_url: "https://{{ hashivault_fqdn }}:{{ hashivault_external_port }}"
+hashivault_external_url_alt: "https://{{ hashivault_fqdn_alt }}:{{ hashivault_external_port }}"
 
 # Traefik integration
 hashivault_enable_traefik: true
@@ -106,11 +107,11 @@ service_properties:
   quadlets:
     - "vault-svc.container"
     - "vault.pod"
-  data_dir: "{{vault_data_dir}}" # override in playbook
+  data_dir: "{{ vault_data_dir }}" # override in playbook
   config_dir: "config"
   delete_data: "{{ hashivault_delete_data | default(vault_delete_data | default(lookup('env', 'DELETE_DATA') | default(false, true))) | bool }}"  # inventory/playbook var, else DELETE_DATA env
-  delete_images: "{{lookup('env', 'DELETE_IMAGES') | default(false) | bool}}"
-  container_image: "{{vault_image}}"
+  delete_images: "{{ lookup('env', 'DELETE_IMAGES') | default(false) | bool }}"
+  container_image: "{{ vault_image }}"
   dirs:
     - { path: "", mode: "0755" }
     - { path: "config", mode: "0755" }

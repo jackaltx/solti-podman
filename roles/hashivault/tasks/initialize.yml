@@ -5,29 +5,29 @@
 # ..............................................
 # Check vault status before attempting initialization
 - name: Check if Vault is already initialized
-  command: podman exec vault-svc vault status -format=json
+  ansible.builtin.command: podman exec vault-svc vault status -format=json
   register: vault_status
   failed_when: false
   changed_when: false
   no_log: true
 
 - name: Parse vault status
-  set_fact:
-    vault_initialized: "{{(vault_status.stdout | from_json).initialized | default(false)}}"
-    vault_sealed: "{{(vault_status.stdout | from_json).sealed | default(true)}}"
+  ansible.builtin.set_fact:
+    vault_initialized: "{{ (vault_status.stdout | from_json).initialized | default(false) }}"
+    vault_sealed: "{{ (vault_status.stdout | from_json).sealed | default(true) }}"
   when: vault_status.rc == 0
 
 - name: Display current vault status
-  debug:
+  ansible.builtin.debug:
     msg:
-      - "Vault initialized: {{vault_initialized | default(false)}}"
-      - "Vault sealed: {{vault_sealed | default(true)}}"
+      - "Vault initialized: {{ vault_initialized | default(false) }}"
+      - "Vault sealed: {{ vault_sealed | default(true) }}"
 
 # ..............................................
 # Create secure directory for keys
 - name: Ensure keys directory exists with secure permissions
-  file:
-    path: "{{vault_keys_output_dir}}"
+  ansible.builtin.file:
+    path: "{{ vault_keys_output_dir }}"
     state: directory
     mode: "0700"
   when: vault_init_required and not (vault_initialized | default(false))
@@ -35,99 +35,99 @@
 # ..............................................
 # Initialize vault if required
 - name: Initialize Vault
+  when: vault_init_required and not (vault_initialized | default(false))
+
+  # ..............................................
+  # Read existing keys if vault is already initialized
   block:
     - name: Run vault init command
-      command: >
+      ansible.builtin.command: >
         podman exec vault-svc vault operator init
-        -key-shares={{vault_key_shares}}
-        -key-threshold={{vault_key_threshold}}
+        -key-shares={{ vault_key_shares }}
+        -key-threshold={{ vault_key_threshold }}
         -format=json
       register: vault_init
       changed_when: true
       no_log: true
 
     - name: Save initialization output securely
-      copy:
-        content: "{{vault_init.stdout}}"
-        dest: "{{vault_keys_file}}"
+      ansible.builtin.copy:
+        content: "{{ vault_init.stdout }}"
+        dest: "{{ vault_keys_file }}"
         mode: "0600"
 
     - name: Create backup copy if requested
-      copy:
-        src: "{{vault_keys_file}}"
-        dest: "{{vault_keys_file}}.bak"
+      ansible.builtin.copy:
+        src: "{{ vault_keys_file }}"
+        dest: "{{ vault_keys_file }}.bak"
         remote_src: true # keys file was written on the target above
         mode: "0600"
       when: vault_keys_backup
 
     - name: Parse init output
-      set_fact:
-        vault_unseal_keys: "{{vault_init.stdout | from_json | json_query('unseal_keys_b64')}}"
-        vault_root_token: "{{vault_init.stdout | from_json | json_query('root_token')}}"
+      ansible.builtin.set_fact:
+        vault_unseal_keys: "{{ vault_init.stdout | from_json | json_query('unseal_keys_b64') }}"
+        vault_root_token: "{{ vault_init.stdout | from_json | json_query('root_token') }}"
       no_log: true
 
     - name: Update vault status
-      set_fact:
+      ansible.builtin.set_fact:
         vault_initialized: true
         vault_sealed: true
 
-  when: vault_init_required and not (vault_initialized | default(false))
-
-# ..............................................
-# Read existing keys if vault is already initialized
 - name: Read existing keys
+  when: vault_initialized | default(false)
+
+  # ..............................................
+  # Unseal vault if requested
   block:
     - name: Check if keys file exists
-      stat:
-        path: "{{vault_keys_file}}"
+      ansible.builtin.stat:
+        path: "{{ vault_keys_file }}"
       register: keys_file
 
     - name: Load keys from file
-      slurp:
-        src: "{{vault_keys_file}}"
+      ansible.builtin.slurp:
+        src: "{{ vault_keys_file }}"
       register: encoded_keys
       when: keys_file.stat.exists
 
     - name: Parse existing keys
-      set_fact:
-        vault_keys_json: "{{encoded_keys['content'] | b64decode | from_json}}"
-        vault_unseal_keys: "{{(encoded_keys['content'] | b64decode | from_json).unseal_keys_b64}}"
-        vault_root_token: "{{(encoded_keys['content'] | b64decode | from_json).root_token}}"
+      ansible.builtin.set_fact:
+        vault_keys_json: "{{ encoded_keys['content'] | b64decode | from_json }}"
+        vault_unseal_keys: "{{ (encoded_keys['content'] | b64decode | from_json).unseal_keys_b64 }}"
+        vault_root_token: "{{ (encoded_keys['content'] | b64decode | from_json).root_token }}"
       when: keys_file.stat.exists
       no_log: true
 
-  when: vault_initialized | default(false)
-
-# ..............................................
-# Unseal vault if requested
 - name: Unseal vault
+  when: vault_unseal_now and vault_sealed | default(true) and vault_initialized | default(false)
+
+  # ..............................................
+  # Output safe notice about root token
   block:
     - name: Apply unseal keys (up to threshold)
-      command: "podman exec vault-svc vault operator unseal {{item}}"
-      loop: "{{vault_unseal_keys[:vault_key_threshold]}}"
+      ansible.builtin.command: "podman exec vault-svc vault operator unseal {{ item }}"
+      loop: "{{ vault_unseal_keys[:vault_key_threshold] }}"
       register: unseal_result
       changed_when: true
       no_log: true
 
     - name: Verify unsealed status
-      command: podman exec vault-svc vault status -format=json
+      ansible.builtin.command: podman exec vault-svc vault status -format=json
       register: final_status
       changed_when: false
 
     - name: Show unsealed status
-      debug:
-        msg: "Vault is now unsealed: {{not ((final_status.stdout | from_json).sealed)}}"
+      ansible.builtin.debug:
+        msg: "Vault is now unsealed: {{ not ((final_status.stdout | from_json).sealed) }}"
 
-  when: vault_unseal_now and vault_sealed | default(true) and vault_initialized | default(false)
-
-# ..............................................
-# Output safe notice about root token
 - name: Provide guidance on root token
-  debug:
+  ansible.builtin.debug:
     msg:
       - "=============================================================="
       - "HashiVault has been initialized successfully!"
-      - "Secure key information has been stored at: {{vault_keys_file}}"
+      - "Secure key information has been stored at: {{ vault_keys_file }}"
       - ""
       - "IMPORTANT: For production use, consider the following:"
       - "1. Move the keys to a secure key management solution"

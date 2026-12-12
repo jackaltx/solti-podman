@@ -68,7 +68,8 @@
         {%- else -%}
           {%- set api_state = 'wrong' -%}
         {%- endif -%}
-        {%- set dig = (dns_queries.results | selectattr('item.service_name', 'equalto', exp.service_name) | first).stdout | default('') | regex_replace('\\.$', '') -%}
+        {%- set dig = (dns_queries.results | selectattr('item.service_name', 'equalto', exp.service_name) | first).stdout | default('') | regex_replace('\\.$', '')
+      -%}
         {%- set ns.rows = ns.rows + [{
               'name': exp.service_name ~ '.' ~ domain,
               'want': want,

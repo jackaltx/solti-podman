@@ -44,7 +44,7 @@
   changed_when: true
 
 # ....................................................................................
-- name: Prune backups older than {{ grafana_backup_retain_days | default(14) }} days
+- name: Prune old backups (retain days = {{ grafana_backup_retain_days | default(14) }})
   ansible.builtin.find:
     paths: "{{ _backup_dir }}"
     patterns: "grafana-*.db,grafana-*.ini"

@@ -14,5 +14,5 @@
       LimitMEMLOCK=infinity
       LimitNOFILE=65535
     mode: "0644"
-  notify: reload systemd user daemon
+  notify: Reload systemd user daemon
   become: false

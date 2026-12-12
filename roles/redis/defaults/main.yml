@@ -10,20 +10,21 @@ redis_force_reload: false
 # ansible_user comes from inventory (lavender, jackaltx, etc.)
 real_user: "{{ ansible_user }}"
 real_user_dir: "{{ ansible_facts.getent_passwd[ansible_user][4] if ansible_user in (ansible_facts.getent_passwd | default({})) else '/home/' + ansible_user }}"  # target-side home (getent), never controller-side ~ expansion
-real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_user in (ansible_facts.getent_passwd | default({})) else lookup('pipe', 'id -u ' + ansible_user) }}"
+real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_user in (ansible_facts.getent_passwd | default({})) else lookup('pipe', 'id -u ' + ansible_user)
+  }}"
 
 # Container settings
 redis_image: "docker.io/library/redis:7.2-alpine"
 redis_commander_image: "docker.io/rediscommander/redis-commander:latest"
 
 # Directory settings
-redis_data_dir: "{{real_user_dir}}/redis-data"
+redis_data_dir: "{{ real_user_dir }}/redis-data"
 
 # Redis settings
 redis_port: 6379
 redis_gui_port: 8081
 redis_svc_name: "redis" # Override per host in inventory (Traefik route: <name>.<domain>)
-redis_password: "{{lookup('env', 'REDIS_PASSWORD') | default('changeme', true)}}"
+redis_password: "{{ lookup('env', 'REDIS_PASSWORD') | default('changeme', true) }}"
 redis_maxmemory: "256mb"
 redis_maxmemory_policy: "allkeys-lru"
 
@@ -56,27 +57,23 @@ service_properties:
     - "redis-svc.container"
     - "redis-gui.container"
     - "redis.pod"
-  data_dir: "{{redis_data_dir}}"
+  data_dir: "{{ redis_data_dir }}"
   config_dir: "config"
   delete_data: "{{ redis_delete_data | default(lookup('env', 'DELETE_DATA') | default(false, true)) | bool }}"  # inventory/playbook var, else DELETE_DATA env
-  delete_images: "{{lookup('env', 'DELETE_IMAGES') | default(false) | bool}}"
-  image: "{{redis_image}}"
-  container_image: "{{redis_image}}"
+  delete_images: "{{ lookup('env', 'DELETE_IMAGES') | default(false) | bool }}"
+  image: "{{ redis_image }}"
+  container_image: "{{ redis_image }}"
   container_images:
-    - "{{redis_image}}"
-    - "{{redis_commander_image}}"
+    - "{{ redis_image }}"
+    - "{{ redis_commander_image }}"
   dirs:
-    - {path: "", mode: "0755"}
-    - {path: "config", mode: "0755"}
-    - {path: "data", mode: "0755"}
+    - { path: "", mode: "0755" }
+    - { path: "config", mode: "0755" }
+    - { path: "data", mode: "0755" }
   ports:
-    - "127.0.0.1:{{redis_port}}:6379"
-    - "127.0.0.1:{{redis_gui_port}}:8081"
-  volumes:
-    [
-      "{{redis_data_dir}}/config:/usr/local/etc/redis:Z",
-      "{{redis_data_dir}}/data:/data:Z",
-    ]
+    - "127.0.0.1:{{ redis_port }}:6379"
+    - "127.0.0.1:{{ redis_gui_port }}:8081"
+  volumes: ["{{ redis_data_dir }}/config:/usr/local/etc/redis:Z", "{{ redis_data_dir }}/data:/data:Z"]
   command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
 
 # verify.yml test data (override in inventory if needed)

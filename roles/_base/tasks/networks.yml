@@ -4,7 +4,7 @@
 # the pod quadlet fails with "unable to find network ... ct-net".
 - name: Create internal service network
   containers.podman.podman_network:
-    name: "{{service_network}}"
+    name: "{{ service_network }}"
     driver: bridge
     disable_dns: false
     state: present

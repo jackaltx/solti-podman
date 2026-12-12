@@ -3,20 +3,20 @@
 # Called by svc-manage.sh with dns_manager_state
 
 - name: Include prepare tasks
-  include_tasks: prepare.yml
+  ansible.builtin.include_tasks: prepare.yml
   when: dns_manager_state == 'prepare'
 
 - name: Manage DNS records (present)
   when: dns_manager_state == 'present'
   block:
     - name: Include prepare tasks
-      include_tasks: prepare.yml
+      ansible.builtin.include_tasks: prepare.yml
 
     - name: Include sync tasks
-      include_tasks: sync.yml
+      ansible.builtin.include_tasks: sync.yml
 
 - name: Manage DNS records (absent)
   when: dns_manager_state == 'absent'
   block:
     - name: Include remove tasks
-      include_tasks: remove.yml
+      ansible.builtin.include_tasks: remove.yml

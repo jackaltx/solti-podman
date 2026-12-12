@@ -2,7 +2,7 @@
 # Matrix event send — loaded only via matrix_event.yml when notifications are enabled.
 # Requires the optional jackaltx.solti_matrix_mgr collection.
 
-- name: matrix event sent
+- name: Matrix event sent
   jackaltx.solti_matrix_mgr.matrix_event:
     homeserver_url: "{{ lookup('env', 'MATRIX_HOMESERVER_URL') }}"
     access_token: "{{ lookup('env', 'MATRIX_ACCESS_TOKEN') }}"

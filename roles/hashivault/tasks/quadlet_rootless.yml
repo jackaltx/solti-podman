@@ -3,7 +3,7 @@
 # ............................................................................
 - name: Ensure required directories exist
   ansible.builtin.file:
-    path: "{{real_user_dir}}/{{item}}"
+    path: "{{ real_user_dir }}/{{ item }}"
     state: directory
     mode: "0750"
   loop:
@@ -16,13 +16,13 @@
   containers.podman.podman_pod:
     name: vault
     state: quadlet
-    dns: "{{service_dns_servers}}"
-    dns_search: "{{service_dns_search}}"
-    network: "{{service_network}}"
-    quadlet_dir: "{{real_user_dir}}/.config/containers/systemd"
+    dns: "{{ service_dns_servers }}"
+    dns_search: "{{ service_dns_search }}"
+    network: "{{ service_network }}"
+    quadlet_dir: "{{ real_user_dir }}/.config/containers/systemd"
     ports:
-      - "127.0.0.1:{{vault_api_port}}:8200"
-      - "127.0.0.1:{{vault_cluster_port}}:8201"
+      - "127.0.0.1:{{ vault_api_port }}:8200"
+      - "127.0.0.1:{{ vault_cluster_port }}:8201"
     quadlet_options:
       - |
         [Service]
@@ -37,31 +37,31 @@
   containers.podman.podman_container:
     name: vault-svc
     pod: vault.pod
-    image: "{{vault_image}}"
+    image: "{{ vault_image }}"
     state: quadlet
-    quadlet_dir: "{{real_user_dir}}/.config/containers/systemd"
+    quadlet_dir: "{{ real_user_dir }}/.config/containers/systemd"
     command: "server"
     volume:
-      - "{{vault_data_dir}}/config:/vault/config:Z,U"
+      - "{{ vault_data_dir }}/config:/vault/config:Z,U"
       # data/tls: NO :U. The container starts as root, so :U would re-own them to 0:0 on
       # every start; vault (uid 100) then can't write ("mkdir /vault/data/core: permission
       # denied"). They are pre-chowned to 100:1000 with `podman unshare` before start.
       # config/logs keep :U — the image entrypoint chowns those to vault itself.
-      - "{{vault_data_dir}}/data:/vault/data:Z"
-      - "{{vault_data_dir}}/logs:/vault/logs:Z,U"
-      - "{{vault_data_dir}}/tls:/vault/tls:Z"
+      - "{{ vault_data_dir }}/data:/vault/data:Z"
+      - "{{ vault_data_dir }}/logs:/vault/logs:Z,U"
+      - "{{ vault_data_dir }}/tls:/vault/tls:Z"
     env:
       VAULT_ADDR: "http://127.0.0.1:8200"
       VAULT_API_ADDR: "http://127.0.0.1:8200"
       VAULT_CLUSTER_ADDR: "http://127.0.0.1:8201"
     label:
-      traefik.enable: "{{hashivault_enable_traefik | lower}}"
-      traefik.http.routers.vault-primary.rule: "Host(`{{hashivault_fqdn}}`)"
+      traefik.enable: "{{ hashivault_enable_traefik | lower }}"
+      traefik.http.routers.vault-primary.rule: "Host(`{{ hashivault_fqdn }}`)"
       traefik.http.routers.vault-primary.entrypoints: "websecure"
       traefik.http.routers.vault-primary.service: "vault-primary"
       traefik.http.services.vault-primary.loadbalancer.server.port: "8200"
       traefik.http.routers.vault-primary.middlewares: "secHeaders@file"
-      traefik.http.routers.vault-secondary.rule: "Host(`{{hashivault_fqdn_alt}}`)"
+      traefik.http.routers.vault-secondary.rule: "Host(`{{ hashivault_fqdn_alt }}`)"
       traefik.http.routers.vault-secondary.entrypoints: "websecure"
       traefik.http.routers.vault-secondary.service: "vault-primary"
       traefik.http.routers.vault-secondary.middlewares: "secHeaders@file"
@@ -86,9 +86,9 @@
     timeout: 10
 
 # .......................................................................................
-- name: reload systemd user daemon
+- name: Reload systemd user daemon
   ansible.builtin.shell: |
-    export XDG_RUNTIME_DIR=/run/user/{{real_user_uid}}
+    export XDG_RUNTIME_DIR=/run/user/{{ real_user_uid }}
     systemctl --user daemon-reload
   become: false
   changed_when: false
@@ -104,15 +104,15 @@
 # .......................................................................................
 - name: Start rootless pod with systemd
   ansible.builtin.shell: |
-    export XDG_RUNTIME_DIR=/run/user/{{real_user_uid}}
-    systemctl --user start {{service_properties.name}}
+    export XDG_RUNTIME_DIR=/run/user/{{ real_user_uid }}
+    systemctl --user start {{ service_properties.name }}
   become: false
   changed_when: true
 
 # .......................................................................................
 - name: Wait for vault container to be running
   become: false
-  command: podman wait --condition running vault-svc
+  ansible.builtin.command: podman wait --condition running vault-svc
   register: vault_wait
   retries: 12
   delay: 5

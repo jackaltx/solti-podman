@@ -7,7 +7,7 @@
 
 - name: Validate state parameter
   ansible.builtin.fail:
-    msg: "grafana_state must be one of: prepare, present, absent, backup. Current value: {{grafana_state}}"
+    msg: "grafana_state must be one of: prepare, present, absent, backup. Current value: {{ grafana_state }}"
   when: grafana_state not in ['prepare', 'present', 'absent', 'backup']
 
 # =======================================================================
@@ -19,12 +19,12 @@
   block:
     - name: Check if already prepared
       ansible.builtin.stat:
-        path: "{{grafana_data_dir}}"
+        path: "{{ grafana_data_dir }}"
       register: data_dir_check
 
     - name: Fail if already prepared
       ansible.builtin.fail:
-        msg: "Grafana appears to be already prepared. Directory {{grafana_data_dir}} exists."
+        msg: "Grafana appears to be already prepared. Directory {{ grafana_data_dir }} exists."
       when: data_dir_check.stat.exists
 
     # ............................................................
@@ -47,7 +47,7 @@
 
     - name: Verify required directories exist
       ansible.builtin.stat:
-        path: "{{grafana_data_dir}}/{{service_properties.config_dir}}"
+        path: "{{ grafana_data_dir }}/{{ service_properties.config_dir }}"
       register: config_dir_check
       failed_when: not config_dir_check.stat.exists
       changed_when: false
@@ -87,6 +87,6 @@
 # =======================================================================
 # MATRIX EVENT
 # =======================================================================
-- name: send matrix event
+- name: Send matrix event
   ansible.builtin.include_tasks:
     file: "../_base/tasks/matrix_event.yml"

@@ -20,7 +20,7 @@
 
     # ........................................................................
     - name: Create read-only API key
-      uri:
+      ansible.builtin.uri:
         url: "http://localhost:{{ es_port }}/_security/api_key"
         method: POST
         user: "{{ es_user }}"
@@ -45,7 +45,7 @@
     # ........................................................................
     # Create read-write token
     - name: Create read-write API key
-      uri:
+      ansible.builtin.uri:
         url: "http://localhost:{{ es_port }}/_security/api_key"
         method: POST
         user: "{{ es_user }}"
@@ -58,14 +58,7 @@
               cluster: ["monitor", "manage_index_templates"]
               index:
                 - names: ["*"]
-                  privileges:
-                    [
-                      "read",
-                      "write",
-                      "view_index_metadata",
-                      "create_index",
-                      "manage",
-                    ]
+                  privileges: ["read", "write", "view_index_metadata", "create_index", "manage"]
         status_code: 200
         force_basic_auth: true
       register: rw_key

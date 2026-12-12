@@ -7,44 +7,44 @@
 # ...................................................................................
 - name: Verify InfluxDB3 pod is running
   become: false
-  command: podman pod ps --format {% raw %}"{{.Name}}"{% endraw %}
+  ansible.builtin.command: podman pod ps --format {% raw %}"{{.Name}}"{% endraw %}
   register: pod_status
   failed_when: "'influxdb3' not in pod_status.stdout"
   changed_when: false
 
 - name: Show pod status
-  debug:
+  ansible.builtin.debug:
     var: pod_status.stdout_lines
 
-    # ...................................................................................
+# ...................................................................................
 - name: Verify InfluxDB3 containers are running
   become: false
-  command: podman ps --format {% raw %}"{{.Names}}"{% endraw %} --filter "pod=influxdb3"
+  ansible.builtin.command: podman ps --format {% raw %}"{{.Names}}"{% endraw %} --filter "pod=influxdb3"
   register: container_status
   changed_when: false
 
 - name: Show container status
-  debug:
+  ansible.builtin.debug:
     var: container_status.stdout_lines
 
-    # ...................................................................................
-    # Load admin token for tests
+# ...................................................................................
+# Load admin token for tests
 - name: Load admin token for verification
   block:
     - name: Check if admin token file exists
       ansible.builtin.stat:
-        path: "{{influxdb3_data_dir}}/config/admin-token.txt"
+        path: "{{ influxdb3_data_dir }}/config/admin-token.txt"
       register: token_file_check
 
     - name: Read admin token file
       ansible.builtin.slurp:
-        src: "{{influxdb3_data_dir}}/config/admin-token.txt"
+        src: "{{ influxdb3_data_dir }}/config/admin-token.txt"
       register: encoded_token
       when: token_file_check.stat.exists
 
     - name: Set admin token
       ansible.builtin.set_fact:
-        verify_token: "{{encoded_token.content | b64decode | trim}}"
+        verify_token: "{{ encoded_token.content | b64decode | trim }}"
         # no_log: true
       when: token_file_check.stat.exists
 
@@ -53,13 +53,13 @@
         msg: "No admin token found. Please run deploy first."
       when: not token_file_check.stat.exists
 
-      # ...................................................................................
+# ...................................................................................
 - name: Wait for InfluxDB3 to be ready (authenticated health check)
   become: false
-  command: >
+  ansible.builtin.command: >
     podman exec influxdb3-svc
-    curl -s -f -H "Authorization: Bearer {{verify_token}}"
-    http://localhost:{{influxdb3_internal_port}}/health
+    curl -s -f -H "Authorization: Bearer {{ verify_token }}"
+    http://localhost:{{ influxdb3_internal_port }}/health
   register: health_check
   until: health_check.rc == 0
   retries: 30
@@ -68,18 +68,18 @@
   # no_log: true
 
 - name: Show health status
-  debug:
-    msg: "InfluxDB3 API responding on port {{influxdb3_internal_port}}"
+  ansible.builtin.debug:
+    msg: "InfluxDB3 API responding on port {{ influxdb3_internal_port }}"
 
-    # ...................................................................................
-    # Create test database
+# ...................................................................................
+# Create test database
 - name: Create test database
   become: false
-  command: >
+  ansible.builtin.command: >
     podman exec
-    -e INFLUXDB3_AUTH_TOKEN={{verify_token}}
+    -e INFLUXDB3_AUTH_TOKEN={{ verify_token }}
     influxdb3-svc influxdb3 create database test-ansible
-    --host http://localhost:{{influxdb3_internal_port}}
+    --host http://localhost:{{ influxdb3_internal_port }}
   register: test_db
   changed_when: test_db.rc == 0
   failed_when:
@@ -87,56 +87,56 @@
     - "'already exists' not in test_db.stderr"
     # no_log: true
 
-    # ...................................................................................
-    # Write test data
+# ...................................................................................
+# Write test data
 - name: Write test data point
   become: false
-  shell: >
+  ansible.builtin.shell: >
     podman exec influxdb3-svc
-    curl -s -X POST "http://localhost:{{influxdb3_internal_port}}/api/v3/write?db=test-ansible"
-    -H "Authorization: Bearer {{verify_token}}"
-    --data-binary "test_measurement,host={{inventory_hostname}} value=123,status=\"ok\" $(date +%s)000000000"
+    curl -s -X POST "http://localhost:{{ influxdb3_internal_port }}/api/v3/write?db=test-ansible"
+    -H "Authorization: Bearer {{ verify_token }}"
+    --data-binary "test_measurement,host={{ inventory_hostname }} value=123,status=\"ok\" $(date +%s)000000000"
   register: write_result
   changed_when: false
   # no_log: true
 
 - name: Show write result
-  debug:
+  ansible.builtin.debug:
     msg: "Test data written successfully"
   when: write_result.rc == 0
 
-  # ...................................................................................
-  # Query test data
+# ...................................................................................
+# Query test data
 - name: Query test data
   become: false
-  command: >
+  ansible.builtin.command: >
     podman exec influxdb3-svc
-    curl -s "http://localhost:{{influxdb3_internal_port}}/api/v3/query?db=test-ansible&q=SELECT%20*%20FROM%20test_measurement"
-    -H "Authorization: Bearer {{verify_token}}"
+    curl -s "http://localhost:{{ influxdb3_internal_port }}/api/v3/query?db=test-ansible&q=SELECT%20*%20FROM%20test_measurement"
+    -H "Authorization: Bearer {{ verify_token }}"
   register: query_result
   changed_when: false
   # no_log: true
 
 - name: Show query result
-  debug:
+  ansible.builtin.debug:
     var: query_result.stdout_lines
 
-    # ...................................................................................
-    # Cleanup test database
+# ...................................................................................
+# Cleanup test database
 - name: Delete test database
   become: false
-  command: >
+  ansible.builtin.command: >
     podman exec
-    -e INFLUXDB3_AUTH_TOKEN={{verify_token}}
+    -e INFLUXDB3_AUTH_TOKEN={{ verify_token }}
     influxdb3-svc influxdb3 delete database test-ansible
-    --host http://localhost:{{influxdb3_internal_port}}
+    --host http://localhost:{{ influxdb3_internal_port }}
   changed_when: false
   failed_when: false
   # no_log: true
 
-  # ...................................................................................
+# ...................................................................................
 - name: Display verification summary
-  debug:
+  ansible.builtin.debug:
     msg:
       - "=============================================================="
       - "InfluxDB3 verification complete!"

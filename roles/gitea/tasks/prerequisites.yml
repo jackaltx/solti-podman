@@ -17,22 +17,22 @@
   become: false
   ansible.builtin.template:
     src: app.ini.j2
-    dest: "{{gitea_data_dir}}/data/gitea/conf/app.ini"
-    mode: '0640'
+    dest: "{{ gitea_data_dir }}/data/gitea/conf/app.ini"
+    mode: "0640"
 
 - name: Create gitea environment file
   become: false
   ansible.builtin.template:
     src: gitea.env.j2
-    dest: "{{gitea_data_dir}}/config/gitea.env"
-    mode: '0640'
+    dest: "{{ gitea_data_dir }}/config/gitea.env"
+    mode: "0640"
 
 - name: Ensure data directories have correct permissions
   become: false
   ansible.builtin.file:
-    path: "{{gitea_data_dir}}/{{dir_item.path}}"
+    path: "{{ gitea_data_dir }}/{{ dir_item.path }}"
     state: directory
-    mode: "{{dir_item.mode}}"
-  loop: "{{service_properties.dirs}}"
+    mode: "{{ dir_item.mode }}"
+  loop: "{{ service_properties.dirs }}"
   loop_control:
     loop_var: dir_item

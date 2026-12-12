@@ -1,7 +1,7 @@
 ---
 # .......................................................................
 - name: Verify prerequisites
-  assert:
+  ansible.builtin.assert:
     that:
       - vault_data_dir is defined
       - vault_api_port is defined
@@ -11,9 +11,9 @@
 # Template configuration as regular user (files created as ansible_user automatically)
 - name: Template Vault configuration
   become: false
-  template:
+  ansible.builtin.template:
     src: vault.hcl.j2
-    dest: "{{vault_data_dir}}/config/vault.hcl"
+    dest: "{{ vault_data_dir }}/config/vault.hcl"
     mode: "0640"
   notify: restart vault
 
@@ -26,12 +26,12 @@
       when: ansible_facts['os_family'] == "RedHat" and ansible_facts['selinux']['status'] == "enabled"
       block:
         - name: Set SELinux context for Redis directories
-          ansible.builtin.sefcontext:
-            target: "{{vault_data_dir}}(/.*)?"
+          community.general.sefcontext:
+            target: "{{ vault_data_dir }}(/.*)?"
             setype: container_file_t
             state: present
 
         - name: Apply SELinux context
-          ansible.builtin.command: restorecon -R -v "{{vault_data_dir}}"
+          ansible.builtin.command: restorecon -R -v "{{ vault_data_dir }}"
           register: restorecon_result
           changed_when: restorecon_result.rc == 0
