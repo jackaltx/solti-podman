@@ -111,11 +111,36 @@
           become: true
 
     # ................................................................
-    # Roles handle privilege escalation internally via their own become directives
-    - name: Include roles to be tested
+    # Same lifecycle as svc-manage.sh and the proxmox scenario: prepare, then present.
+    # Roles default to <role>_state=present; some (redis) self-prepare there, others
+    # (hashivault) require a prior prepare, so run it explicitly for every role.
+    # Roles handle privilege escalation internally via their own become directives.
+    - name: Set prepare state for each role
+      ansible.builtin.set_fact:
+        "{{ role_name }}_state": "prepare"
+      loop: "{{ roles_to_include }}"
+      loop_control:
+        loop_var: role_name
+
+    - name: Prepare roles to be tested
       include_role:
         name: "{{ project_root }}/roles/{{ role_name }}"
       loop: "{{ roles_to_include }}"
       loop_control:
         loop_var: role_name
-        label: "Including role: {{ role_name }}"
+        label: "Preparing role: {{ role_name }}"
+
+    - name: Set present state for each role
+      ansible.builtin.set_fact:
+        "{{ role_name }}_state": "present"
+      loop: "{{ roles_to_include }}"
+      loop_control:
+        loop_var: role_name
+
+    - name: Deploy roles to be tested
+      include_role:
+        name: "{{ project_root }}/roles/{{ role_name }}"
+      loop: "{{ roles_to_include }}"
+      loop_control:
+        loop_var: role_name
+        label: "Deploying role: {{ role_name }}"
