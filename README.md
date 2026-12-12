@@ -253,7 +253,12 @@ DELETE_DATA=true ./svc-manage.sh redis remove
 ```
 
 The generated playbooks are simpler than the originals — Matrix pre/post tasks are
-removed from the YAML (the optional `bin/matrix-log.py` shell call is kept).
+removed from the YAML.
+
+**Matrix notifications are opt-in.** `svc-manage.sh` posts start/finish messages only when
+`SOLTI_MATRIX_LOG` points at an executable `matrix-log.py` (not shipped with this collection).
+Role-level events (`_base/tasks/matrix_event.yml`) send only when `MATRIX_NOTIFY_ENABLED=true`
+and require the optional `jackaltx.solti_matrix_mgr` collection.
 
 See [docs/ideas/unified-script.md](docs/ideas/unified-script.md) for the full design
 rationale and decision log.

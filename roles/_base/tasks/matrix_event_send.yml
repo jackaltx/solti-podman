@@ -1,0 +1,30 @@
+---
+# Matrix event send — loaded only via matrix_event.yml when notifications are enabled.
+# Requires the optional jackaltx.solti_matrix_mgr collection.
+
+- name: matrix event sent
+  jackaltx.solti_matrix_mgr.matrix_event:
+    homeserver_url: "{{ lookup('env', 'MATRIX_HOMESERVER_URL') }}"
+    access_token: "{{ lookup('env', 'MATRIX_ACCESS_TOKEN') }}"
+    room_id: "{{ lookup('env', 'MATRIX_ROOM_ID') }}"
+    content:
+      msgtype: "com.solti.event"
+      body: "SOLTI event: deploy.complete.v1"
+      solti:
+        schema: "deploy.complete.v1"
+        timestamp: "{{ ansible_date_time.iso8601 }}"
+        source: "solti-podman/{{ service_properties.root }}/{{ inventory_hostname }}"
+        data:
+          service: "{{ service_properties.root }}"
+          host: "{{ inventory_hostname }}"
+          playbook: "{{ ansible_play_name | default('manage-svc') }}"
+          operator: "{{ ansible_user }}"
+          duration: 0 # TODO: calculate from task timestamps
+          status: "{{ deployment_status | default('success') }}"
+          # solti-podman specific
+          service_properties: "{{ service_properties }}"
+          # failure data (only present on errors)
+          error: "{{ deployment_error | default(omit) }}"
+          failed_task: "{{ deployment_task | default(omit) }}"
+          failed_result: "{{ deployment_result | default(omit) }}"
+  ignore_errors: true
