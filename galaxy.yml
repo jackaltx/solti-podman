@@ -16,12 +16,15 @@ tags:
   - quadlet
   - infrastructure
 dependencies:
+  "containers.podman": ">=1.18.0,<2.0.0"
+  "ansible.posix": ">=1.5.0"
   "community.general": ">=10.0.0"
+  "jackaltx.solti_matrix_mgr": ">=1.0.0"
 
-repository: http://github.com/jackaltx/solti-podman
-documentation: http://docs.jackaltx.com
-homepage: http://github.com/jackaltx/solti-podman
-issues: http://github.com/jackaltx/solti-podman/issue/tracker
+repository: https://github.com/jackaltx/solti-podman
+documentation: https://solti.jackaltx.com
+homepage: https://github.com/jackaltx/solti-podman
+issues: https://github.com/jackaltx/solti-podman/issues
 
 build_ignore:
   - "*.tar.gz"
@@ -40,8 +43,6 @@ build_ignore:
   - "data/**"
   - "inventory/**"
   - "svc-manage.sh"
-  - "svc-manage.sh"
-  - "svc-manage.sh"
   - "run-podman-tests.sh"
   - "run-proxmox-tests.sh"
   - "backup-before-cleanup.sh"
@@ -49,7 +50,7 @@ build_ignore:
   - "prepare-solti-env.sh"
   - "prompts.txt"
   - "requirements.txt"
-  - "solti-venv/*"
+  - "solti-venv*"
   - "JACKALTX.md"
   - "CLAUDE.md"
   - ".lint-progress.yml"

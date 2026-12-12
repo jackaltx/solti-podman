@@ -1,10 +1,9 @@
 ---
 galaxy_info:
   role_name: elasticsearch
-  namespace: your_namespace
-  author: your_name
+  namespace: jackaltx
+  author: jackaltx
   description: Deploy Elasticsearch with Elasticvue GUI using Podman containers
-  company: your_company
   license: MIT
   min_ansible_version: "2.9"
 
