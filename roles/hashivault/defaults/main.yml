@@ -117,3 +117,6 @@ service_properties:
     - { path: "data", mode: "0755" }
     - { path: "logs", mode: "0755" }
     - { path: "tls", mode: "0755" }
+
+# Hide secret-bearing task output (suite-wide no_log standard). Override: -e hashivault_no_log=false
+hashivault_no_log: "{{ mylab_nolog | default(true) }}"

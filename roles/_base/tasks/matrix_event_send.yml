@@ -27,4 +27,4 @@
           error: "{{ deployment_error | default(omit) }}"
           failed_task: "{{ deployment_task | default(omit) }}"
           failed_result: "{{ deployment_result | default(omit) }}"
-  ignore_errors: true
+  failed_when: false  # a notification must never fail a deploy

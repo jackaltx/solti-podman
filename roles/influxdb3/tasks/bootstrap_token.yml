@@ -36,7 +36,9 @@
     - name: Save token to secrets directory inside container
       become: false
       ansible.builtin.shell:
+        executable: /bin/bash
         cmd: |
+          set -o pipefail
           echo "{{admin_token}}" | podman exec -i influxdb3-svc tee /var/lib/influxdb3/secrets/admin-token > /dev/null
       changed_when: true
 

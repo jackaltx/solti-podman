@@ -58,6 +58,7 @@
       command: "podman exec vault-svc vault operator unseal {{item}}"
       loop: "{{vault_unseal_keys[:vault_key_threshold | default(3)]}}"
       register: unseal_result
+      changed_when: true
       no_log: true
 
     # .........................................................................

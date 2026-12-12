@@ -45,13 +45,17 @@
 # Create policies - using shell module with echo to properly pass the policy content
 - name: Create Vault policies
   shell: |
+    set -o pipefail
     echo '{{item.rules}}' | podman exec -i -e VAULT_TOKEN={{vault_token}} {{vault_container_name}} vault policy write {{item.name}} -
   loop: "{{vault_policies}}"
+  args:
+    executable: /bin/bash
   register: policy_result
   changed_when: policy_result.rc == 0
 
 # ..............................................
 # Enable userpass auth if requested
+  no_log: "{{ hashivault_no_log }}"
 - name: Enable userpass authentication
   command: >
     podman exec -e VAULT_TOKEN={{vault_token}} vault-svc
@@ -67,6 +71,7 @@
 
 # ..............................................
 # Create admin user
+  no_log: "{{ hashivault_no_log }}"
 - name: Create admin user
   command: >
     podman exec -e VAULT_TOKEN={{vault_token}} vault-svc
@@ -95,6 +100,7 @@
 
 # ..............................................
 # Enable secrets engines
+  no_log: "{{ hashivault_no_log }}"
 - name: Enable KV secrets engine version 2
   command: >
     podman exec -e VAULT_TOKEN={{vault_token}} vault-svc
@@ -109,6 +115,7 @@
 
 # ..............................................
 # Save admin credentials to file
+  no_log: "{{ hashivault_no_log }}"
 - name: Save admin credentials to file
   copy:
     content: |

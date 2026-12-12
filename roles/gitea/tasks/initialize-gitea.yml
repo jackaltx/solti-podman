@@ -64,10 +64,11 @@
 # then restart.
 - name: Stop Gitea service for CLI admin operations
   become: false
-  ansible.builtin.command:
-    cmd: systemctl --user stop gitea-pod
+  ansible.builtin.systemd:
+    name: gitea-pod
+    state: stopped
+    scope: user
   when: admin_check.status == 401
-  changed_when: true
 
 - name: Create admin user via gitea CLI (service stopped)
   become: false
@@ -131,10 +132,11 @@
 
 - name: Start Gitea service after CLI admin operations
   become: false
-  ansible.builtin.command:
-    cmd: systemctl --user start gitea-pod
+  ansible.builtin.systemd:
+    name: gitea-pod
+    state: started
+    scope: user
   when: admin_check.status == 401
-  changed_when: true
 
 - name: Wait for Gitea to be ready after restart
   ansible.builtin.uri:

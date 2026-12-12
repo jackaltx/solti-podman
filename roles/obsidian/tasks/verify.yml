@@ -52,7 +52,7 @@
       - "Config directory: {{ obsidian_data_dir }}/config"
 
 - name: Check systemd service status
-  ansible.builtin.command: systemctl --user status {{ service_properties.name }}
+  ansible.builtin.command: systemctl --user status {{ service_properties.name }}  # noqa: command-instead-of-module (status output is displayed)
   register: systemd_status
   changed_when: false
   failed_when: false

@@ -26,7 +26,11 @@
         - "{{ service_properties.name }}"
       loop_control:
         loop_var: svc_item
-      ignore_errors: true
+      register: svc_stop
+      # A unit that is already gone is fine during cleanup; anything else is a real failure.
+      failed_when:
+        - svc_stop.failed | default(false)
+        - "'Could not find the requested service' not in (svc_stop.msg | default(''))"
 
     # .................................................................
     # Explicitly remove the pod and all its containers from Podman storage.

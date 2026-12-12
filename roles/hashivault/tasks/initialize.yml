@@ -43,6 +43,7 @@
         -key-threshold={{vault_key_threshold}}
         -format=json
       register: vault_init
+      changed_when: true
       no_log: true
 
     - name: Save initialization output securely
@@ -105,6 +106,7 @@
       command: "podman exec vault-svc vault operator unseal {{item}}"
       loop: "{{vault_unseal_keys[:vault_key_threshold]}}"
       register: unseal_result
+      changed_when: true
       no_log: true
 
     - name: Verify unsealed status

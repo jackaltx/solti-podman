@@ -105,6 +105,6 @@
       Authorization: "ApiKey {{lookup('env', 'ES_RW_TOKEN')}}"
     status_code: [200, 404]
     validate_certs: false
-  ignore_errors: true
+  failed_when: false  # best-effort test cleanup
   changed_when: false
   no_log: true
