@@ -2,15 +2,6 @@
 # Shared variables for rustfs_svc group
 # Host-specific overrides (rustfs_svc_name, rustfs_console_svc_name) remain in inventory files
 
-# Credentials from HashiVault — path: kv/infrastructure/<inventory_hostname>/rustfs → access_key, secret_key
-# (same layout solti-docker's rustfs role uses)
-rustfs_access_key: "{{ lookup('community.hashi_vault.hashi_vault',
-    'kv/data/infrastructure/' + inventory_hostname + '/rustfs',
-    auth_method='token',
-    token=lookup('env', 'VAULT_TOKEN'),
-    url=lookup('env', 'VAULT_ADDR')).access_key }}"
-rustfs_secret_key: "{{ lookup('community.hashi_vault.hashi_vault',
-    'kv/data/infrastructure/' + inventory_hostname + '/rustfs',
-    auth_method='token',
-    token=lookup('env', 'VAULT_TOKEN'),
-    url=lookup('env', 'VAULT_ADDR')).secret_key }}"
+# Credentials: role defaults read env vars (see roles/rustfs/defaults/main.yml).
+# A private inventory can override them, e.g. from HashiVault
+# kv/infrastructure/<host>/rustfs.
