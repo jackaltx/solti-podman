@@ -1,11 +1,11 @@
 ---
-# DNS Service - Prepare
+# DNS Manager - Prepare
 # Check requirements before managing DNS
 
 - name: Check that a Linode API token is available
   ansible.builtin.fail:
-    msg: "dns_service_linode_token is empty. Set LINODE_TOKEN or define dns_service_linode_token in inventory."
-  when: dns_service_linode_token | length == 0
+    msg: "dns_manager_linode_token is empty. Set LINODE_TOKEN or define dns_manager_linode_token in inventory."
+  when: dns_manager_linode_token | length == 0
   delegate_to: localhost
   run_once: true
 
@@ -62,8 +62,8 @@
 - name: Display DNS service configuration
   ansible.builtin.debug:
     msg:
-      - "DNS Provider: {{ dns_provider }}"
+      - "DNS Provider: {{ dns_manager_provider }}"
       - "Domain: {{ domain }}"
-      - "Target Host: {{ dns_target_host }}"
-      - "TTL: {{ dns_ttl }} seconds"
-  when: dns_debug | bool
+      - "Target Host: {{ dns_manager_target_host }}"
+      - "TTL: {{ dns_manager_ttl }} seconds"
+  when: dns_manager_debug | bool

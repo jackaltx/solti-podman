@@ -1,13 +1,13 @@
 ---
-# DNS Service - Main entry point
-# Called by svc-manage.sh with service_state
+# DNS Manager - Main entry point
+# Called by svc-manage.sh with dns_manager_state
 
 - name: Include prepare tasks
   include_tasks: prepare.yml
-  when: service_state == 'prepare'
+  when: dns_manager_state == 'prepare'
 
 - name: Manage DNS records (present)
-  when: service_state == 'present'
+  when: dns_manager_state == 'present'
   block:
     - name: Include prepare tasks
       include_tasks: prepare.yml
@@ -16,7 +16,7 @@
       include_tasks: sync.yml
 
 - name: Manage DNS records (absent)
-  when: service_state == 'absent'
+  when: dns_manager_state == 'absent'
   block:
     - name: Include remove tasks
       include_tasks: remove.yml

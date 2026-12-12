@@ -1,7 +1,7 @@
 ---
 # Converge: prepare state then deploy state — both via direct role invocation.
 # No svc-manage.sh wrapper. Variables flow through the real Ansible stack.
-# dns_service omitted here — *_svc_name vars require the linked inventory (deferred).
+# dns_manager omitted here — *_svc_name vars require the linked inventory (deferred).
 #
 # become: true at play level; roles manage their own become: false for user tasks.
 

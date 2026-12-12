@@ -1,6 +1,6 @@
 ---
 galaxy_info:
-  role_name: dns_service
+  role_name: dns_manager
   namespace: jackaltx
   author: jackaltx
   description: Deploy a DNS service container using Podman

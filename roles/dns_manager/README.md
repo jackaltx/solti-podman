@@ -1,12 +1,12 @@
-# DNS Service Role
+# DNS Manager Role
 
 Manages DNS records for container services using the Linode DNS API.
 
-> **Migration Note**: This role replaces the deprecated `update-dns.sh` and `update-dns-auto.sh` bash scripts (removed Jan 2026). The dns_service role provides the same functionality with better integration, verification capabilities, and support for multiple inventories.
+> **Migration Note**: This role replaces the deprecated `update-dns.sh` and `update-dns-auto.sh` bash scripts (removed Jan 2026). The dns_manager role provides the same functionality with better integration, verification capabilities, and support for multiple inventories.
 
 ## Overview
 
-The `dns_service` role automatically creates/updates/removes DNS CNAME records for all services deployed on a host. It integrates with the existing `svc-manage.sh` and `svc-manage.sh` workflow.
+The `dns_manager` role automatically creates/updates/removes DNS CNAME records for all services deployed on a host. It integrates with the existing `svc-manage.sh` and `svc-manage.sh` workflow.
 
 ## Features
 
@@ -20,7 +20,7 @@ The `dns_service` role automatically creates/updates/removes DNS CNAME records f
 
 - Linode DNS provider account
 - `linode.cloud` Ansible collection
-- A Linode API token: `LINODE_TOKEN` in the environment, or `dns_service_linode_token` in inventory
+- A Linode API token: `LINODE_TOKEN` in the environment, or `dns_manager_linode_token` in inventory
 
 ### Install Collection
 
@@ -34,30 +34,30 @@ ansible-galaxy collection install linode.cloud
 
 **Prepare** - Check requirements:
 ```bash
-./svc-manage.sh -i inventory/podma.yml dns_service prepare
+./svc-manage.sh -i inventory/podma.yml dns_manager prepare
 ```
 
 **Deploy** - Create DNS records for all services:
 ```bash
 export LINODE_TOKEN="your-api-token"
-./svc-manage.sh -i inventory/podma.yml dns_service deploy
+./svc-manage.sh -i inventory/podma.yml dns_manager deploy
 ```
 
 **Remove** - Delete all DNS records:
 ```bash
-./svc-manage.sh -i inventory/podma.yml dns_service remove
+./svc-manage.sh -i inventory/podma.yml dns_manager remove
 ```
 
 ### Task Execution (svc-manage.sh)
 
 **Sync** - Update DNS records (idempotent):
 ```bash
-./svc-manage.sh -i inventory/podma.yml dns_service sync
+./svc-manage.sh -i inventory/podma.yml dns_manager sync
 ```
 
 **Verify** - Check DNS propagation:
 ```bash
-./svc-manage.sh -i inventory/podma.yml dns_service verify
+./svc-manage.sh -i inventory/podma.yml dns_manager verify
 ```
 
 ## How It Works
@@ -79,39 +79,39 @@ export LINODE_TOKEN="your-token-here"
 ./svc-manage.sh -i inventory/podma.yml traefik deploy
 
 # Create DNS records for all deployed services
-./svc-manage.sh -i inventory/podma.yml dns_service deploy
+./svc-manage.sh -i inventory/podma.yml dns_manager deploy
 
 # Verify DNS propagation
-./svc-manage.sh -i inventory/podma.yml dns_service verify
+./svc-manage.sh -i inventory/podma.yml dns_manager verify
 
 # Later: Add new service and sync DNS
 ./svc-manage.sh -i inventory/podma.yml mattermost deploy
-./svc-manage.sh -i inventory/podma.yml dns_service sync
+./svc-manage.sh -i inventory/podma.yml dns_manager sync
 
 # When decommissioning host
-./svc-manage.sh -i inventory/old-host.yml dns_service remove
+./svc-manage.sh -i inventory/old-host.yml dns_manager remove
 ```
 
 ## Variables
 
-### Defaults (roles/dns_service/defaults/main.yml)
+### Defaults (roles/dns_manager/defaults/main.yml)
 
 ```yaml
-dns_provider: linode              # Currently only Linode supported
-dns_ttl: 60                       # TTL in seconds
-dns_target_host: "{{ inventory_hostname }}.{{ domain }}"
-dns_verify_timeout: 300           # Max wait for propagation (seconds)
-dns_verify_interval: 10           # Check interval (seconds)
-dns_debug: false                  # Enable debug output
+dns_manager_provider: linode              # Currently only Linode supported
+dns_manager_ttl: 60                       # TTL in seconds
+dns_manager_target_host: "{{ inventory_hostname }}.{{ domain }}"
+dns_manager_verify_timeout: 300           # Max wait for propagation (seconds)
+dns_manager_verify_interval: 10           # Check interval (seconds)
+dns_manager_debug: false                  # Enable debug output
 ```
 
 ### Required Variables
 
 - `domain` - Domain name (from inventory group_vars/all.yml)
-- `dns_service_linode_token` - Linode API token. Defaults to `LINODE_TOKEN` from the
+- `dns_manager_linode_token` - Linode API token. Defaults to `LINODE_TOKEN` from the
   environment. A private inventory can override it, for example with a HashiVault
-  lookup in `group_vars/all.yml` (svc-manage.sh always runs dns_service against localhost).
-- `dns_service_no_log` - hide secret-bearing output (default `mylab_nolog`, true)
+  lookup in `group_vars/all.yml` (svc-manage.sh always runs dns_manager against localhost).
+- `dns_manager_no_log` - hide secret-bearing output (default `mylab_nolog`, true)
 
 ### Discovered Variables
 
@@ -183,7 +183,7 @@ curl -H "Authorization: Bearer $LINODE_TOKEN" https://api.linode.com/v4/domains
 
 **DNS not propagating**:
 - TTL is 60 seconds by default
-- Use `./svc-manage.sh dns_service verify` to check status
+- Use `./svc-manage.sh dns_manager verify` to check status
 - Wait up to 5 minutes for global propagation
 
 ## Future Enhancements

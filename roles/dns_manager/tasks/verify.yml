@@ -1,5 +1,5 @@
 ---
-# DNS Service - Verify
+# DNS Manager - Verify
 # Check DNS propagation for ALL service records across ALL hosts
 
 - name: Discover service DNS records
@@ -13,7 +13,7 @@
 #
 - name: Query DNS for each service CNAME
   ansible.builtin.command:
-    cmd: "dig +short {{ item.service_name }}.{{ domain }} CNAME @{{ dns_verify_nameservers[0] }}"
+    cmd: "dig +short {{ item.service_name }}.{{ domain }} CNAME @{{ dns_manager_verify_nameservers[0] }}"
   loop: "{{ all_dns_records }}"
   loop_control:
     label: "{{ item.service_name }}.{{ domain }}"
@@ -33,19 +33,19 @@
 #
 - name: get domain info from linode for each record
   linode.cloud.domain_record_info:
-    api_token: "{{ dns_service_linode_token }}"
+    api_token: "{{ dns_manager_linode_token }}"
     domain: "{{ domain }}"
     name: "{{ item.service_name }}"
   loop: "{{ all_dns_records }}"
   loop_control:
     label: "{{ item.service_name }}.{{ domain }}"
   register: dns_info_results
-  no_log: "{{ dns_service_no_log }}"
+  no_log: "{{ dns_manager_no_log }}"
 
 - name: Show raw Linode record info
   ansible.builtin.debug:
     var: dns_info_results
-  when: dns_debug | bool
+  when: dns_manager_debug | bool
 
 ############################################################################
 #
@@ -69,5 +69,5 @@
 
 - name: Report missing DNS records
   ansible.builtin.debug:
-    msg: "{{ dns_verification.failed }} DNS records not found. Run sync to create: ./svc-manage.sh dns_service sync"
+    msg: "{{ dns_verification.failed }} DNS records not found. Run sync to create: ./svc-manage.sh dns_manager sync"
   when: dns_verification.failed | int > 0

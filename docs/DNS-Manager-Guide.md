@@ -1,4 +1,4 @@
-# DNS Service - Quick Start Guide
+# DNS Manager - Quick Start Guide
 
 Automated DNS management for solti-podman services using Linode DNS.
 
@@ -50,7 +50,7 @@ curl -H "Authorization: Bearer $LINODE_TOKEN" \
 
 ```bash
 # Check if collection installed and token set
-./svc-manage.sh -i inventory/podma.yml dns_service prepare
+./svc-manage.sh -i inventory/podma.yml dns_manager prepare
 ```
 
 ### Deploy (Create DNS Records)
@@ -58,7 +58,7 @@ curl -H "Authorization: Bearer $LINODE_TOKEN" \
 ```bash
 # Create CNAME records for all services on podma
 source ~/.secrets/LabProvision
-./svc-manage.sh -i inventory/podma.yml dns_service deploy
+./svc-manage.sh -i inventory/podma.yml dns_manager deploy
 ```
 
 **What this does**:
@@ -72,13 +72,13 @@ source ~/.secrets/LabProvision
 After adding new services, sync DNS without full deploy:
 
 ```bash
-./svc-manage.sh -i inventory/podma.yml dns_service sync
+./svc-manage.sh -i inventory/podma.yml dns_manager sync
 ```
 
 ### Verify (Check Propagation)
 
 ```bash
-./svc-manage.sh -i inventory/podma.yml dns_service verify
+./svc-manage.sh -i inventory/podma.yml dns_manager verify
 ```
 
 **Output example**:
@@ -97,7 +97,7 @@ mattermost-test.a0a0.org → podma.a0a0.org
 ### Remove (Delete DNS Records)
 
 ```bash
-./svc-manage.sh -i inventory/podma.yml dns_service remove
+./svc-manage.sh -i inventory/podma.yml dns_manager remove
 ```
 
 **Warning**: This deletes ALL CNAME records for services on the target host.
@@ -114,10 +114,10 @@ source ~/.secrets/LabProvision
 ./svc-manage.sh -i inventory/podma.yml -h podma traefik deploy
 
 # 3. Create DNS records
-./svc-manage.sh -i inventory/podma.yml dns_service deploy
+./svc-manage.sh -i inventory/podma.yml dns_manager deploy
 
 # 4. Verify DNS
-./svc-manage.sh -i inventory/podma.yml dns_service verify
+./svc-manage.sh -i inventory/podma.yml dns_manager verify
 
 # 5. Test service URLs (after DNS propagates)
 curl https://redis-ui-test.a0a0.org:8080
@@ -202,7 +202,7 @@ redis_svc:
 dig redis-ui-test.a0a0.org CNAME @1.1.1.1
 
 # Wait 60 seconds (TTL) and retry
-./svc-manage.sh -i inventory/podma.yml dns_service verify
+./svc-manage.sh -i inventory/podma.yml dns_manager verify
 ```
 
 ### Test Linode API directly
@@ -226,19 +226,19 @@ curl -H "Authorization: Bearer $LINODE_TOKEN" \
 ### Custom TTL
 
 ```bash
-./svc-manage.sh -i inventory/podma.yml dns_service deploy -e dns_ttl=300
+./svc-manage.sh -i inventory/podma.yml dns_manager deploy -e dns_manager_ttl=300
 ```
 
 ### Debug Mode
 
 ```bash
-./svc-manage.sh -i inventory/podma.yml dns_service sync -e dns_debug=true
+./svc-manage.sh -i inventory/podma.yml dns_manager sync -e dns_manager_debug=true
 ```
 
 ### Dry Run (Check Mode)
 
 ```bash
-ansible-playbook --check tmp/dns_service-deploy-*.yml
+ansible-playbook --check tmp/dns_manager-deploy-*.yml
 ```
 
 ## Integration with CI/CD
@@ -248,7 +248,7 @@ ansible-playbook --check tmp/dns_service-deploy-*.yml
 - name: Deploy DNS records
   run: |
     source ~/.secrets/LabProvision
-    ./svc-manage.sh -i inventory/podma.yml dns_service deploy
+    ./svc-manage.sh -i inventory/podma.yml dns_manager deploy
   env:
     LINODE_TOKEN: ${{ secrets.LINODE_TOKEN }}
 ```
@@ -263,6 +263,6 @@ ansible-playbook --check tmp/dns_service-deploy-*.yml
 
 ## See Also
 
-- [roles/dns_service/README.md](../roles/dns_service/README.md) - Full role documentation
+- [roles/dns_manager/README.md](../roles/dns_manager/README.md) - Full role documentation
 - [Linode API Docs](https://www.linode.com/docs/api/domains/)
 - [linode.cloud Collection](https://galaxy.ansible.com/ui/repo/published/linode/cloud/)

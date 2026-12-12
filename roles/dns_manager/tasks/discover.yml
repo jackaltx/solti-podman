@@ -1,5 +1,5 @@
 ---
-# DNS Service - Discover
+# DNS Manager - Discover
 # Build all_dns_records: one {service_name, target_host} per *_svc_name variable
 # found on hosts in *_svc groups. Included by sync, verify and remove.
 # Only *_svc_name keys are read, so unrelated hostvars (e.g. Vault lookups) are never templated.

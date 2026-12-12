@@ -55,8 +55,8 @@ SUPPORTED_SERVICES=(
     "rustfs"
 )
 
-# dns_service is a tool, not a container service — always targets localhost
-DNS_TOOL="dns_service"
+# dns_manager is a tool, not a container service — always targets localhost
+DNS_TOOL="dns_manager"
 
 mkdir -p "${TEMP_DIR}"
 chmod 700 "${TEMP_DIR}"
@@ -92,7 +92,7 @@ Task commands (run tasks_from inside role, no become unless -K):
 
 Services:
 $(printf '  %s\n' "${SUPPORTED_SERVICES[@]}")
-  dns_service    Tool mode — always targets localhost
+  dns_manager    Tool mode — always targets localhost
 
 Examples:
   $(basename "$0") redis prepare
@@ -211,7 +211,7 @@ ${delete_data_line}
       ansible.builtin.getent:
         database: passwd
         key: "{{ ansible_user }}"
-      when: ansible_user is defined   # tool mode (dns_service) targets bare localhost
+      when: ansible_user is defined   # tool mode (dns_manager) targets bare localhost
   roles:
     - role: ${SERVICE}
 EOF
@@ -230,7 +230,7 @@ generate_task_playbook() {
       ansible.builtin.getent:
         database: passwd
         key: "{{ ansible_user }}"
-      when: ansible_user is defined   # tool mode (dns_service) targets bare localhost
+      when: ansible_user is defined   # tool mode (dns_manager) targets bare localhost
 
     - name: "${SERVICE}/${COMMAND}"
       ansible.builtin.include_role:
@@ -288,7 +288,7 @@ CTX=$(get_context)
 prompt_user "$CTX" "$COMMAND" || exit 0
 
 # Determine sudo flags
-# dns_service makes Linode API calls only — no system changes, no sudo needed
+# dns_manager makes Linode API calls only — no system changes, no sudo needed
 SUDO_FLAGS=""
 if [[ "$MODE" == "state" && "$SERVICE" != "$DNS_TOOL" ]]; then
     SUDO_FLAGS=$(probe_sudo "$TARGET")

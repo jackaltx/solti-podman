@@ -1,5 +1,5 @@
 ---
-# DNS Service - Sync
+# DNS Manager - Sync
 # Create/update CNAME records for ALL services across ALL hosts in inventory
 
 - name: Discover service DNS records
@@ -10,7 +10,7 @@
     msg:
       - "Found {{ all_dns_records | length }} unique services across all hosts"
       - "{{ all_dns_records | map(attribute='service_name') | list | join(', ') }}"
-  when: dns_debug | bool
+  when: dns_manager_debug | bool
 
 - name: Fail if no services found
   ansible.builtin.fail:
@@ -19,18 +19,18 @@
 
 - name: Create/update CNAME records for all services
   linode.cloud.domain_record:
-    api_token: "{{ dns_service_linode_token }}"
+    api_token: "{{ dns_manager_linode_token }}"
     domain: "{{ domain }}"
     type: CNAME
     name: "{{ item.service_name }}"
     target: "{{ item.target_host }}.{{ domain }}"
-    ttl_sec: "{{ dns_ttl }}"
+    ttl_sec: "{{ dns_manager_ttl }}"
     state: present
   loop: "{{ all_dns_records }}"
   loop_control:
     label: "{{ item.service_name }} → {{ item.target_host }}.{{ domain }}"
   register: dns_results
-  no_log: "{{ dns_service_no_log }}"
+  no_log: "{{ dns_manager_no_log }}"
 
 - name: Display DNS sync summary
   ansible.builtin.debug:

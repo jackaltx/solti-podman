@@ -1,5 +1,5 @@
 ---
-# DNS Service - Remove
+# DNS Manager - Remove
 # Delete ALL CNAME records for services across ALL hosts in inventory
 
 - name: Discover service DNS records
@@ -19,7 +19,7 @@
 
 - name: Delete CNAME records for all services
   linode.cloud.domain_record:
-    api_token: "{{ dns_service_linode_token }}"
+    api_token: "{{ dns_manager_linode_token }}"
     domain: "{{ domain }}"
     type: CNAME
     name: "{{ item.service_name }}"
@@ -29,13 +29,13 @@
   loop_control:
     label: "{{ item.service_name }}.{{ domain }}"
   register: dns_delete_results
-  no_log: "{{ dns_service_no_log }}"
+  no_log: "{{ dns_manager_no_log }}"
 
 # note, if they don't exists...nothing happend...not good
 - name: Show raw delete results
   ansible.builtin.debug:
     var: dns_delete_results
-  when: dns_debug | bool
+  when: dns_manager_debug | bool
 
 - name: Display removal results
   ansible.builtin.debug:
