@@ -20,3 +20,14 @@
         {%- endfor -%}
       {%- endfor -%}
       {{ ns.recs | unique }}
+
+- name: Normalise host filter
+  ansible.builtin.set_fact:
+    _dns_manager_hosts: >-
+      {{ (dns_manager_hosts.split(',') | map('trim') | reject('equalto', '') | list)
+         if dns_manager_hosts is string else (dns_manager_hosts | default([]) | list) }}
+
+- name: Limit records to dns_manager_hosts
+  ansible.builtin.set_fact:
+    all_dns_records: "{{ all_dns_records | selectattr('target_host', 'in', _dns_manager_hosts) | list }}"
+  when: _dns_manager_hosts | length > 0

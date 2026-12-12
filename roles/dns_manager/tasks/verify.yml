@@ -7,7 +7,7 @@
 
 - name: Display services to verify
   ansible.builtin.debug:
-    msg: "Verifying DNS for {{ all_dns_records | length }} unique services across all hosts"
+    msg: "Verifying DNS for {{ all_dns_records | length }} unique services on: {{ _dns_manager_hosts | join(', ') if _dns_manager_hosts else 'ALL hosts' }}"
 
 ############################################################################
 #
@@ -40,6 +40,7 @@
   loop_control:
     label: "{{ item.service_name }}.{{ domain }}"
   register: dns_info_results
+  run_once: true
   no_log: "{{ dns_manager_no_log }}"
 
 - name: Show raw Linode record info

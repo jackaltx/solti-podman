@@ -21,6 +21,15 @@ dns_manager_verify_nameservers:
   - "1.1.1.1"
   - "8.8.8.8"
 
+# Limit to records whose target is one of these inventory hosts.
+# Empty = every host in the inventory. Accepts a list or a comma string:
+#   -e dns_manager_hosts=podma,dockarr
+dns_manager_hosts: []
+
+# remove with an empty dns_manager_hosts would delete every host's records;
+# it refuses unless this is set explicitly.
+dns_manager_remove_all: false
+
 # Debug logging
 dns_manager_debug: false
 

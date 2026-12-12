@@ -1,13 +1,23 @@
 ---
 # DNS Manager - Remove
-# Delete ALL CNAME records for services across ALL hosts in inventory
+# Delete CNAME records for the hosts in dns_manager_hosts.
+# With no host filter it refuses, unless dns_manager_remove_all=true.
+
+- name: Refuse to remove every host's records by accident
+  ansible.builtin.assert:
+    that: >-
+      (dns_manager_hosts | length > 0) or (dns_manager_remove_all | bool)
+    fail_msg: >-
+      remove needs a host filter: -e dns_manager_hosts=<host>[,<host>]
+      (or -e dns_manager_remove_all=true to delete every host's records)
+  run_once: true
 
 - name: Discover service DNS records
   ansible.builtin.include_tasks: discover.yml
 
 - name: Display services to remove
   ansible.builtin.debug:
-    msg: "Removing DNS records for {{ all_dns_records | length }} unique services across all hosts"
+    msg: "Removing DNS records for {{ all_dns_records | length }} unique services on: {{ _dns_manager_hosts | join(', ') if _dns_manager_hosts else 'ALL hosts' }}"
 
 - name: Warn about deletion
   ansible.builtin.pause:
@@ -29,6 +39,7 @@
   loop_control:
     label: "{{ item.service_name }}.{{ domain }}"
   register: dns_delete_results
+  run_once: true
   no_log: "{{ dns_manager_no_log }}"
 
 # note, if they don't exists...nothing happend...not good

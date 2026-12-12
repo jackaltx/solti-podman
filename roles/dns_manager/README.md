@@ -112,6 +112,16 @@ dns_manager_debug: false                  # Enable debug output
   environment. A private inventory can override it, for example with a HashiVault
   lookup in `group_vars/all.yml` (svc-manage.sh always runs dns_manager against localhost).
 - `dns_manager_no_log` - hide secret-bearing output (default `mylab_nolog`, true)
+- `dns_manager_hosts` - limit sync/verify/remove to records targeting these inventory hosts
+  (list, or comma string: `-e dns_manager_hosts=podma,dockarr`). Empty = all hosts.
+- `dns_manager_remove_all` - `remove` refuses to run with an empty `dns_manager_hosts`
+  unless this is `true` (it would delete every host's records)
+
+Remove one host's records:
+
+```bash
+./svc-manage.sh -i inventory/podma.yml dns_manager remove -e dns_manager_hosts=podma
+```
 
 ### Discovered Variables
 

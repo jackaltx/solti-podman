@@ -8,7 +8,7 @@
 - name: Display discovered services
   ansible.builtin.debug:
     msg:
-      - "Found {{ all_dns_records | length }} unique services across all hosts"
+      - "Found {{ all_dns_records | length }} unique services on: {{ _dns_manager_hosts | join(', ') if _dns_manager_hosts else 'ALL hosts' }}"
       - "{{ all_dns_records | map(attribute='service_name') | list | join(', ') }}"
   when: dns_manager_debug | bool
 
@@ -30,6 +30,7 @@
   loop_control:
     label: "{{ item.service_name }} → {{ item.target_host }}.{{ domain }}"
   register: dns_results
+  run_once: true
   no_log: "{{ dns_manager_no_log }}"
 
 - name: Display DNS sync summary
