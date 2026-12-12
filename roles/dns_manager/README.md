@@ -117,6 +117,10 @@ dns_manager_debug: false                  # Enable debug output
 - `dns_manager_remove_all` - `remove` refuses to run with an empty `dns_manager_hosts`
   unless this is `true` (it would delete every host's records)
 
+`verify` checks the Linode API (does each record exist and point at the right host?) and
+fails if any are missing or wrong. It also reports what public DNS returns, for information
+only: Linode publishes zone changes on a schedule, so public DNS can lag the API by minutes.
+
 Remove one host's records:
 
 ```bash
