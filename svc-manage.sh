@@ -211,6 +211,7 @@ ${delete_data_line}
       ansible.builtin.getent:
         database: passwd
         key: "{{ ansible_user }}"
+      when: ansible_user is defined   # tool mode (dns_service) targets bare localhost
   roles:
     - role: ${SERVICE}
 EOF
@@ -229,6 +230,7 @@ generate_task_playbook() {
       ansible.builtin.getent:
         database: passwd
         key: "{{ ansible_user }}"
+      when: ansible_user is defined   # tool mode (dns_service) targets bare localhost
 
     - name: "${SERVICE}/${COMMAND}"
       ansible.builtin.include_role:
