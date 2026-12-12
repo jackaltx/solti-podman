@@ -1,0 +1,22 @@
+---
+# DNS Service - Discover
+# Build all_dns_records: one {service_name, target_host} per *_svc_name variable
+# found on hosts in *_svc groups. Included by sync, verify and remove.
+# Only *_svc_name keys are read, so unrelated hostvars (e.g. Vault lookups) are never templated.
+
+- name: Find all service groups in inventory
+  ansible.builtin.set_fact:
+    service_groups: "{{ groups.keys() | select('match', '.*_svc$') | list }}"
+
+- name: Build DNS records list
+  ansible.builtin.set_fact:
+    all_dns_records: >-
+      {%- set ns = namespace(recs=[]) -%}
+      {%- for host in service_groups | map('extract', groups) | flatten | unique -%}
+        {%- for key in hostvars[host].keys() | select('match', '.*_svc_name$') -%}
+          {%- if hostvars[host][key] is string -%}
+            {%- set ns.recs = ns.recs + [{'service_name': hostvars[host][key], 'target_host': host}] -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endfor -%}
+      {{ ns.recs | unique }}

@@ -20,7 +20,7 @@ The `dns_service` role automatically creates/updates/removes DNS CNAME records f
 
 - Linode DNS provider account
 - `linode.cloud` Ansible collection
-- `LINODE_TOKEN` environment variable
+- A Linode API token: `LINODE_TOKEN` in the environment, or `dns_service_linode_token` in inventory
 
 ### Install Collection
 
@@ -108,7 +108,10 @@ dns_debug: false                  # Enable debug output
 ### Required Variables
 
 - `domain` - Domain name (from inventory group_vars/all.yml)
-- `LINODE_TOKEN` - API token (environment variable)
+- `dns_service_linode_token` - Linode API token. Defaults to `LINODE_TOKEN` from the
+  environment. A private inventory can override it, for example with a HashiVault
+  lookup in `group_vars/all.yml` (svc-manage.sh always runs dns_service against localhost).
+- `dns_service_no_log` - hide secret-bearing output (default `mylab_nolog`, true)
 
 ### Discovered Variables
 

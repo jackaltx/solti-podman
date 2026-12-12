@@ -2,28 +2,8 @@
 # DNS Service - Verify
 # Check DNS propagation for ALL service records across ALL hosts
 
-- name: Find all service groups in inventory
-  ansible.builtin.set_fact:
-    service_groups: "{{ groups.keys() | select('match', '.*_svc$') | list }}"
-
-- name: Build DNS records list
-  ansible.builtin.set_fact:
-    all_dns_records_raw: >-
-      [
-      {% for group in service_groups %}
-        {% for host in groups[group] %}
-          {% for key, value in hostvars[host].items() %}
-            {% if key.endswith('_svc_name') and value is string %}
-              {"service_name": "{{ value }}", "target_host": "{{ host }}"},
-            {% endif %}
-          {% endfor %}
-        {% endfor %}
-      {% endfor %}
-      {}]
-
-- name: Clean and deduplicate DNS records
-  ansible.builtin.set_fact:
-    all_dns_records: "{{ all_dns_records_raw[:-1] | unique }}"
+- name: Discover service DNS records
+  ansible.builtin.include_tasks: discover.yml
 
 - name: Display services to verify
   ansible.builtin.debug:
@@ -53,16 +33,19 @@
 #
 - name: get domain info from linode for each record
   linode.cloud.domain_record_info:
-    api_token: "{{ linode_api_token }}"
+    api_token: "{{ dns_service_linode_token }}"
     domain: "{{ domain }}"
     name: "{{ item.service_name }}"
   loop: "{{ all_dns_records }}"
   loop_control:
     label: "{{ item.service_name }}.{{ domain }}"
   register: dns_info_results
+  no_log: "{{ dns_service_no_log }}"
 
-- debug:
+- name: Show raw Linode record info
+  ansible.builtin.debug:
     var: dns_info_results
+  when: dns_debug | bool
 
 ############################################################################
 #

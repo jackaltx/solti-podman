@@ -2,10 +2,10 @@
 # DNS Service - Prepare
 # Check requirements before managing DNS
 
-- name: Check for LINODE_TOKEN environment variable
+- name: Check that a Linode API token is available
   ansible.builtin.fail:
-    msg: "LINODE_TOKEN environment variable not set"
-  when: linode_api_token == ''
+    msg: "dns_service_linode_token is empty. Set LINODE_TOKEN or define dns_service_linode_token in inventory."
+  when: dns_service_linode_token | length == 0
   delegate_to: localhost
   run_once: true
 

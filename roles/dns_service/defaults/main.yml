@@ -23,3 +23,11 @@ dns_verify_nameservers:
 
 # Debug logging
 dns_debug: false
+
+# Linode API token. Public default reads the environment; a private inventory
+# can override it (e.g. a HashiVault lookup in group_vars/all.yml, since
+# svc-manage.sh always runs dns_service against localhost).
+dns_service_linode_token: "{{ lookup('env', 'LINODE_TOKEN', default='') }}"
+
+# Hide secret-bearing task output (suite-wide no_log standard)
+dns_service_no_log: "{{ mylab_nolog | default(true) }}"

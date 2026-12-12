@@ -3,7 +3,7 @@
 # Template configuration as regular user (files created as ansible_user automatically)
 - name: Verify Linode token is available
   ansible.builtin.fail:
-    msg: "traefik_linode_token must be set (from Vault: kv/infrastructure/mylab/linode)"
+    msg: "traefik_linode_token is empty. Set LINODE_TOKEN or define traefik_linode_token in inventory."
   when: traefik_linode_token == ''
 
 - name: Display setup reminder

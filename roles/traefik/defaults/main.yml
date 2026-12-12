@@ -84,3 +84,7 @@ service_properties:
     - {path: "config", mode: "0755"}
     - {path: "acme", mode: "0755"}
     - {path: "logs", mode: "0755"}
+
+# Linode API token for the ACME DNS challenge. Public default reads the environment;
+# a private inventory can override it (e.g. a HashiVault lookup in group_vars).
+traefik_linode_token: "{{ lookup('env', 'LINODE_TOKEN', default='') }}"
