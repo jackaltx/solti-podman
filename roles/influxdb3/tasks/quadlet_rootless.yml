@@ -86,8 +86,14 @@
   changed_when: true
 
 # ....................................................................................
+# HTTP, not a TCP wait_for: the pod's infra container binds the host port as soon as the
+# pod starts, before influxdb3-svc exists (first deploy still pulling the image).
+# 401 = up with auth already enabled.
 - name: Wait for InfluxDB3 to be ready
-  ansible.builtin.wait_for:
-    host: 127.0.0.1
-    port: "{{ influxdb3_port }}"
-    timeout: 120
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ influxdb3_port }}/health"
+    status_code: [200, 401]
+  register: influxdb3_ready
+  retries: 60
+  delay: 5
+  until: influxdb3_ready.status in [200, 401]
