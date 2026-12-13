@@ -40,7 +40,7 @@ Runs health checks and functional tests.
 ### 4. Access
 
 - **MongoDB**: `mongodb://localhost:27017`
-- **Mongo Express**: `http://localhost:8081`
+- **Mongo Express**: `http://localhost:8082`
 - **With Traefik SSL**: `https://mongodb.a0a0.org:8080`
 
 ## Configuration
@@ -58,7 +58,7 @@ export MONGODB_DATABASE=admin                   # Initial database (default: adm
 ```yaml
 mongodb_data_dir: "{{ lookup('env', 'HOME') }}/mongodb-data"
 mongodb_port: 27017
-mongodb_gui_port: 8081
+mongodb_gui_port: 8082
 mongodb_enable_gui: true
 mongodb_enable_traefik: false
 ```

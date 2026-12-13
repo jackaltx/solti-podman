@@ -50,7 +50,7 @@ container_services:
     roles: [mongodb]
     verify_role_tasks: [verify.yml]
     service_names: [mongodb-pod, mongodb-svc, mongodb-gui]
-    service_ports: [27017, 8081]
+    service_ports: [27017, 8082]
 
   influxdb3:
     roles: [influxdb3]

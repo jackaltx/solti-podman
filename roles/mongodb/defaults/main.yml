@@ -16,7 +16,7 @@ mongodb_data_dir: "{{ real_user_dir }}/mongodb-data"
 
 # Network ports
 mongodb_port: 27017
-mongodb_gui_port: 8081
+mongodb_gui_port: 8082  # host port; 8081 is redis_gui_port
 
 # MongoDB credentials
 mongodb_root_username: "{{ lookup('env', 'MONGODB_ROOT_USERNAME', default='admin') }}"
