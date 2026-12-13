@@ -1,7 +1,7 @@
 ---
-# Molecule scenario: proxmox-clone — a fresh Rocky 9 VM per run, destroyed afterwards.
+# Molecule scenario: proxmox-clone — a fresh Rocky 9 or 10 VM per run (CLONE_DISTRO), destroyed afterwards.
 #
-# create   clone the latest rocky9 template on the Proxmox node (solti-platforms
+# create   clone the latest rocky9|rocky10 template on the Proxmox node (solti-platforms
 #          clone_latest_template, linked clone), qm start, wait for SSH
 # prepare  wait for cloud-init, then playbooks/prepare-podman-host.yml (podman,
 #          container-selinux, linger, user podman.socket) — the same prep a real host gets
@@ -56,7 +56,7 @@ provisioner:
         clone_vmid: "{{ lookup('env', 'CLONE_VMID', default='9110') }}"
         clone_ip: "{{ lookup('env', 'CLONE_IP', default='192.168.101.91') }}"
         clone_gateway: "192.168.101.254"
-        clone_template_distribution: rocky9
+        clone_template_distribution: "{{ lookup('env', 'CLONE_DISTRO', default='rocky9') }}"
 
         project_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}"
         report_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}/verify_output"

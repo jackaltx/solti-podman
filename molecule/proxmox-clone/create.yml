@@ -1,5 +1,5 @@
 ---
-# Clone the latest rocky9 template on the Proxmox node, start it, wait for SSH.
+# Clone the latest CLONE_DISTRO (rocky9|rocky10) template on the Proxmox node, start it, wait for SSH.
 # Runs qm over SSH on the node (same approach as solti-monitoring) — no API token.
 
 - name: Register Proxmox node

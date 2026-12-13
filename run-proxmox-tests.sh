@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 #
-# run-proxmox-tests.sh - Run molecule proxmox scenario against podma test host
+# run-proxmox-tests.sh - Run a molecule scenario on Proxmox
 #
-# Targets the existing podma VM directly (no Proxmox VM provisioning).
-# Flow: remove → prepare → deploy → verify → cleanup (DELETE_DATA)
+# clone (default): fresh linked clone of the latest rocky9/rocky10 template,
+#                  destroyed after the run (molecule/proxmox-clone)
+# podma:           the long-lived podma VM (molecule/proxmox)
 #
 # Usage:
-#   ./run-proxmox-tests.sh --services redis
-#   ./run-proxmox-tests.sh --services redis,traefik
+#   ./run-proxmox-tests.sh -s redis
+#   ./run-proxmox-tests.sh -d rocky10 -s redis
+#   ./run-proxmox-tests.sh -t podma -s redis,traefik
 
 cd "$(dirname "$(readlink -f "$0")")" || exit 1  # paths below are collection-relative
 
@@ -18,6 +20,8 @@ fi
 
 # Defaults
 TARGET="clone"
+DISTRO="rocky9"
+CLONE_DISTROS="rocky9 rocky10"  # RHEL-family templates on the Proxmox node
 SERVICES=""
 # On-machine profile for a fresh clone: everything except traefik/dns_manager
 # (those need public DNS + Linode; test them on podma with -t podma).
@@ -32,13 +36,14 @@ Usage: ${0##*/} [OPTIONS]
 Run a molecule scenario on Proxmox.
 
 Targets:
-  clone  (default) fresh Rocky 9 linked clone on the Proxmox node, destroyed after
+  clone  (default) fresh linked clone of the latest template on the Proxmox node, destroyed after
          the run (molecule/proxmox-clone). On-machine profile: no traefik/DNS.
   podma  the long-lived podma VM (molecule/proxmox), incl. traefik.
 
 Options:
     -h, --help              Display this help and exit
     -t, --target TARGET    clone (default) or podma
+    -d, --distro DISTRO    clone template: rocky9 (default) or rocky10
     -s, --services SVCS    Comma-separated services to test
                            Default (clone): ${CLONE_SERVICES}
                            Default (podma): ${PODMA_SERVICES}
@@ -47,6 +52,7 @@ Options:
 Examples:
     ${0##*/}                            # all on-machine services on a fresh clone
     ${0##*/} -s redis,hashivault        # subset on a fresh clone
+    ${0##*/} -d rocky10 -s redis        # fresh Rocky 10 clone
     ${0##*/} -t podma -s redis,traefik  # podma, incl. traefik
     ${0##*/} --services redis
     ${0##*/} -s redis,traefik
@@ -62,6 +68,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         -t|--target)
             TARGET="$2"
+            shift 2
+            ;;
+        -d|--distro)
+            DISTRO="$2"
             shift 2
             ;;
         -s|--services)
@@ -87,6 +97,13 @@ case "$TARGET" in
     *) echo "Unknown target: $TARGET (clone|podma)"; exit 1 ;;
 esac
 TEST_NAME="$SCENARIO"
+if [ "$TARGET" = clone ]; then
+    if [[ " $CLONE_DISTROS " != *" $DISTRO "* ]]; then
+        echo "Unknown distro: $DISTRO ($CLONE_DISTROS)"; exit 1
+    fi
+    export CLONE_DISTRO="$DISTRO"
+    TEST_NAME="${SCENARIO}-${DISTRO}"
+fi
 
 valid_services=($(grep -oE '^  [a-z0-9_]+:' molecule/vars/services.yml | tr -d ' :'))  # single source: molecule/vars/services.yml
 IFS=',' read -ra SVCS_ARRAY <<< "$SERVICES"
@@ -115,6 +132,7 @@ export MOLECULE_SERVICES="$SERVICES"
     echo "Date:     $(date)"
     echo "Services: $SERVICES"
     echo "Target:   ${TARGET} (scenario ${SCENARIO})"
+    [ "$TARGET" = clone ] && echo "Distro:   ${DISTRO}"
     echo "Log:      $LOG_FILE"
     echo "==========================================="
     echo
@@ -154,7 +172,7 @@ rm -f "$TEMP_OUTPUT"
     fi
 } | tee -a "$LOG_FILE"
 
-ln -sf "$(basename "${LOG_FILE}")" "${OUTPUT_DIR}/latest_${SCENARIO//-/_}_test.out"
+ln -sf "$(basename "${LOG_FILE}")" "${OUTPUT_DIR}/latest_${TEST_NAME//-/_}_test.out"
 
 if [ "$TEST_EXIT_CODE" -eq 0 ]; then
     echo "Tests completed successfully. Log: $LOG_FILE"
