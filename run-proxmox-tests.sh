@@ -9,6 +9,7 @@
 # Usage:
 #   ./run-proxmox-tests.sh -s redis
 #   ./run-proxmox-tests.sh -d rocky10 -s redis
+#   ./run-proxmox-tests.sh -n nuc11 -d rocky10      # second node, runs in parallel with magic
 #   ./run-proxmox-tests.sh -t podma -s redis,traefik
 
 cd "$(dirname "$(readlink -f "$0")")" || exit 1  # paths below are collection-relative
@@ -21,6 +22,7 @@ fi
 # Defaults
 TARGET="clone"
 DISTRO="rocky9"
+NODE="magic"
 CLONE_DISTROS="rocky9 rocky10"  # RHEL-family templates on the Proxmox node
 SERVICES=""
 # On-machine profile for a fresh clone: everything except traefik/dns_manager
@@ -44,6 +46,9 @@ Options:
     -h, --help              Display this help and exit
     -t, --target TARGET    clone (default) or podma
     -d, --distro DISTRO    clone template: rocky9 (default) or rocky10
+    -n, --node NODE        Proxmox node for the clone: magic (default) or nuc11;
+                           each node has its own templates, clone VMID and IP,
+                           so one run per node can go in parallel
     -s, --services SVCS    Comma-separated services to test
                            Default (clone): ${CLONE_SERVICES}
                            Default (podma): ${PODMA_SERVICES}
@@ -53,6 +58,7 @@ Examples:
     ${0##*/}                            # all on-machine services on a fresh clone
     ${0##*/} -s redis,hashivault        # subset on a fresh clone
     ${0##*/} -d rocky10 -s redis        # fresh Rocky 10 clone
+    ${0##*/} -n nuc11 -d rocky10        # on nuc11, alongside a magic run
     ${0##*/} -t podma -s redis,traefik  # podma, incl. traefik
     ${0##*/} --services redis
     ${0##*/} -s redis,traefik
@@ -72,6 +78,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         -d|--distro)
             DISTRO="$2"
+            shift 2
+            ;;
+        -n|--node)
+            NODE="$2"
             shift 2
             ;;
         -s|--services)
@@ -102,7 +112,19 @@ if [ "$TARGET" = clone ]; then
         echo "Unknown distro: $DISTRO ($CLONE_DISTROS)"; exit 1
     fi
     export CLONE_DISTRO="$DISTRO"
-    TEST_NAME="${SCENARIO}-${DISTRO}"
+    # Per-node clone slot (VMIDs are cluster-wide, so each node gets its own).
+    # Explicit CLONE_VMID / CLONE_IP in the environment still win.
+    case "$NODE" in
+        magic) node_vmid=9110; node_ip=192.168.101.91 ;;
+        nuc11) node_vmid=9111; node_ip=192.168.101.92 ;;
+        *) echo "Unknown node: $NODE (magic nuc11)"; exit 1 ;;
+    esac
+    export PROXMOX_NODE="$NODE"
+    export CLONE_VMID="${CLONE_VMID:-$node_vmid}"
+    export CLONE_IP="${CLONE_IP:-$node_ip}"
+    # Own molecule state per node, so a magic run and a nuc11 run don't reset each other
+    export MOLECULE_EPHEMERAL_DIRECTORY="${HOME}/.ansible/tmp/molecule.proxmox-clone-${NODE}"
+    TEST_NAME="${SCENARIO}-${NODE}-${DISTRO}"
 fi
 
 valid_services=($(grep -oE '^  [a-z0-9_]+:' molecule/vars/services.yml | tr -d ' :'))  # single source: molecule/vars/services.yml
@@ -132,7 +154,7 @@ export MOLECULE_SERVICES="$SERVICES"
     echo "Date:     $(date)"
     echo "Services: $SERVICES"
     echo "Target:   ${TARGET} (scenario ${SCENARIO})"
-    [ "$TARGET" = clone ] && echo "Distro:   ${DISTRO}"
+    [ "$TARGET" = clone ] && echo "Clone:    ${DISTRO} on ${NODE} (VMID ${CLONE_VMID}, ${CLONE_IP})"
     echo "Log:      $LOG_FILE"
     echo "==========================================="
     echo
