@@ -17,23 +17,37 @@ if [ -f ~/.secrets/LabProvision ]; then
 fi
 
 # Defaults
-SERVICES="redis,traefik"
-TEST_NAME="proxmox"
+TARGET="clone"
+SERVICES=""
+# On-machine profile for a fresh clone: everything except traefik/dns_manager
+# (those need public DNS + Linode; test them on podma with -t podma).
+CLONE_SERVICES="redis,mongodb,influxdb3,grafana,obsidian,elasticsearch,gitea,hashivault,rustfs"
+PODMA_SERVICES="redis,traefik"
 OUTPUT_DIR="./verify_output"
 DATE_STAMP=$(date +%Y%m%d-%H%M%S)
 
 show_help() {
     cat << EOF
 Usage: ${0##*/} [OPTIONS]
-Run molecule proxmox scenario against the podma test host.
+Run a molecule scenario on Proxmox.
+
+Targets:
+  clone  (default) fresh Rocky 9 linked clone on the Proxmox node, destroyed after
+         the run (molecule/proxmox-clone). On-machine profile: no traefik/DNS.
+  podma  the long-lived podma VM (molecule/proxmox), incl. traefik.
 
 Options:
     -h, --help              Display this help and exit
+    -t, --target TARGET    clone (default) or podma
     -s, --services SVCS    Comma-separated services to test
-                           Default: redis,traefik
+                           Default (clone): ${CLONE_SERVICES}
+                           Default (podma): ${PODMA_SERVICES}
                            Valid: see molecule/vars/services.yml
 
 Examples:
+    ${0##*/}                            # all on-machine services on a fresh clone
+    ${0##*/} -s redis,hashivault        # subset on a fresh clone
+    ${0##*/} -t podma -s redis,traefik  # podma, incl. traefik
     ${0##*/} --services redis
     ${0##*/} -s redis,traefik
     ${0##*/} -s hashivault
@@ -45,6 +59,10 @@ while [[ $# -gt 0 ]]; do
         -h|--help)
             show_help
             exit 0
+            ;;
+        -t|--target)
+            TARGET="$2"
+            shift 2
             ;;
         -s|--services)
             SERVICES="$2"
@@ -63,6 +81,13 @@ while [[ $# -gt 0 ]]; do
 done
 
 # Validate services
+case "$TARGET" in
+    clone) SCENARIO="proxmox-clone"; SERVICES="${SERVICES:-$CLONE_SERVICES}" ;;
+    podma) SCENARIO="proxmox";       SERVICES="${SERVICES:-$PODMA_SERVICES}" ;;
+    *) echo "Unknown target: $TARGET (clone|podma)"; exit 1 ;;
+esac
+TEST_NAME="$SCENARIO"
+
 valid_services=($(grep -oE '^  [a-z0-9_]+:' molecule/vars/services.yml | tr -d ' :'))  # single source: molecule/vars/services.yml
 IFS=',' read -ra SVCS_ARRAY <<< "$SERVICES"
 for svc in "${SVCS_ARRAY[@]}"; do
@@ -89,7 +114,7 @@ export MOLECULE_SERVICES="$SERVICES"
     echo "=== Molecule Proxmox Test Configuration ==="
     echo "Date:     $(date)"
     echo "Services: $SERVICES"
-    echo "Target:   podma"
+    echo "Target:   ${TARGET} (scenario ${SCENARIO})"
     echo "Log:      $LOG_FILE"
     echo "==========================================="
     echo
@@ -110,8 +135,8 @@ TEMP_OUTPUT=$(mktemp)
     # Clear molecule state first: with no create/destroy in the sequence, a leftover
     # prepared=true (e.g. from a manual `molecule prepare`) makes `test` skip the
     # clean-slate prepare and converge then trips "already prepared".
-    molecule reset -s proxmox 2>&1
-    molecule test -s proxmox 2>&1
+    molecule reset -s "$SCENARIO" 2>&1
+    molecule test -s "$SCENARIO" 2>&1
     echo $? > "$TEMP_OUTPUT"
 } | tee -a "$LOG_FILE"
 
@@ -129,7 +154,7 @@ rm -f "$TEMP_OUTPUT"
     fi
 } | tee -a "$LOG_FILE"
 
-ln -sf "$(basename "${LOG_FILE}")" "${OUTPUT_DIR}/latest_proxmox_test.out"
+ln -sf "$(basename "${LOG_FILE}")" "${OUTPUT_DIR}/latest_${SCENARIO//-/_}_test.out"
 
 if [ "$TEST_EXIT_CODE" -eq 0 ]; then
     echo "Tests completed successfully. Log: $LOG_FILE"

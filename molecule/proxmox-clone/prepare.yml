@@ -1,0 +1,24 @@
+---
+# Make the fresh clone a rootless-Podman host the same way a real host is prepared.
+
+- name: Wait for cloud-init
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Wait for SSH to answer as the cloud-init user
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    # As root: non-root `cloud-init status` crashes reading its config (cloud-init 24.4
+    # on Rocky 9) and --wait never returns. timeout bounds it either way.
+    - name: Wait for cloud-init to finish
+      ansible.builtin.command: timeout 600 cloud-init status --wait
+      become: true
+      register: cloud_init_status
+      changed_when: false
+      failed_when: cloud_init_status.rc not in [0, 2] # 2 = finished with recoverable errors
+
+- name: Prepare host for rootless Podman
+  ansible.builtin.import_playbook: ../../playbooks/prepare-podman-host.yml
+  vars:
+    target_hosts: all

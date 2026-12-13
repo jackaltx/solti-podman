@@ -1,0 +1,58 @@
+---
+# Clone the latest rocky9 template on the Proxmox node, start it, wait for SSH.
+# Runs qm over SSH on the node (same approach as solti-monitoring) — no API token.
+
+- name: Register Proxmox node
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Add Proxmox node to in-memory inventory
+      ansible.builtin.add_host:
+        name: proxmox_node
+        ansible_host: "{{ hostvars['uut-clone']['proxmox_node'] }}"
+        ansible_user: "{{ lookup('env', 'USER') }}"
+        ansible_connection: ssh
+      changed_when: false
+
+- name: Clone and start the test VM
+  hosts: proxmox_node
+  gather_facts: false
+  vars:
+    uut: "{{ hostvars['uut-clone'] }}"
+  tasks:
+    - name: Clone latest {{ uut.clone_template_distribution }} template
+      ansible.builtin.include_role:
+        name: jackaltx.solti_platforms.proxmox_template
+        tasks_from: clone_latest_template
+      vars:
+        template_distribution: "{{ uut.clone_template_distribution }}"
+        clone_vmid: "{{ uut.clone_vmid }}"
+        clone_name: "uut-podman-clone"
+        clone_ip: "{{ uut.clone_ip }}"
+        clone_gateway: "{{ uut.clone_gateway }}"
+        clone_netmask: 24
+        clone_full: 0 # linked clone: fast, disposable
+        clone_ci_user: "{{ lookup('env', 'USER') }}"
+        clone_sshkeys: "{{ lookup('file', '~/.ssh/id_ed25519.pub') }}"
+
+    - name: Start the clone
+      ansible.builtin.command:
+        cmd: "sudo qm start {{ uut.clone_vmid }}"
+      changed_when: true
+
+- name: Wait for the clone
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Wait for SSH on the clone
+      ansible.builtin.wait_for:
+        host: "{{ hostvars['uut-clone']['clone_ip'] }}"
+        port: 22
+        delay: 10
+        timeout: 300
+
+    - name: Show clone
+      ansible.builtin.debug:
+        msg: "uut-clone VMID {{ hostvars['uut-clone']['clone_vmid'] }} at {{ hostvars['uut-clone']['clone_ip'] }} is up"

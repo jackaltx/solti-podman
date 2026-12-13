@@ -1,0 +1,98 @@
+---
+# Molecule scenario: proxmox-clone — a fresh Rocky 9 VM per run, destroyed afterwards.
+#
+# create   clone the latest rocky9 template on the Proxmox node (solti-platforms
+#          clone_latest_template, linked clone), qm start, wait for SSH
+# prepare  wait for cloud-init, then playbooks/prepare-podman-host.yml (podman,
+#          container-selinux, linger, user podman.socket) — the same prep a real host gets
+# converge shared podman converge: prepare then present for each selected role
+# verify   shared verify (molecule/vars/services.yml order: hashivault init/unseal, …)
+# destroy  qm stop + destroy --purge
+#
+# "On-machine use" profile: services bind to 127.0.0.1 and are reached locally.
+# traefik (needs public DNS + Linode + ACME) and dns_manager are not tested here —
+# use the podma scenario (molecule/proxmox) for those.
+#
+# Usage:  ./run-proxmox-tests.sh                  (clone target is the default)
+#         ./run-proxmox-tests.sh -s redis,hashivault
+# Env:    PROXMOX_NODE (default magic), CLONE_VMID (9110), CLONE_IP (192.168.101.91)
+#         VMID/IP differ from solti-monitoring's (9100/.90) so both can run.
+
+dependency:
+  name: galaxy
+  options:
+    requirements-file: requirements.yml
+    ignore-errors: true
+
+driver:
+  name: default
+
+platforms:
+  - name: uut-clone
+
+provisioner:
+  name: ansible
+  log: true
+  env:
+    ANSIBLE_SSH_ARGS: "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+    ANSIBLE_DEPRECATION_WARNINGS: "False"
+  config_options:
+    defaults:
+      roles_path: roles
+      interpreter_python: auto_silent
+      host_key_checking: false
+      ansible_managed: "Ansible managed"
+  playbooks:
+    create: create.yml
+    prepare: prepare.yml
+    converge: "../shared/podman/converge.yml"
+    verify: "../shared/verify/main.yml"
+    destroy: destroy.yml
+  inventory:
+    group_vars:
+      all:
+        # clone settings (create/destroy read the same env vars)
+        proxmox_node: "{{ lookup('env', 'PROXMOX_NODE', default='magic') }}"
+        clone_vmid: "{{ lookup('env', 'CLONE_VMID', default='9110') }}"
+        clone_ip: "{{ lookup('env', 'CLONE_IP', default='192.168.101.91') }}"
+        clone_gateway: "192.168.101.254"
+        clone_template_distribution: rocky9
+
+        project_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}"
+        report_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}/verify_output"
+        secure_logging: "{{ lookup('env', 'MOLECULE_SECURE_LOGGING', default='true') | bool }}"
+        testing_services: "{{ lookup('env', 'MOLECULE_SERVICES', default='redis') | split(',') }}"
+        domain: "{{ lookup('env', 'LAB_TLD', default='example.com') }}"
+
+        service_network: "ct-net"
+        service_dns_servers: ["1.1.1.1", "8.8.8.8"]
+        service_dns_search: ["{{ domain }}"]
+
+        # Test-only credentials: roles refuse the 'changeme' defaults
+        redis_password: "molecule-Test-Passw0rd"
+        elasticsearch_password: "molecule-Test-Passw0rd"
+        gitea_admin_password: "molecule-Test-Passw0rd"
+        grafana_admin_password: "molecule-Test-Passw0rd"
+        mongodb_root_password: "molecule-Test-Passw0rd"
+        rustfs_access_key: "molecule"
+        rustfs_secret_key: "molecule-Test-Passw0rd"
+
+    host_vars:
+      uut-clone:
+        ansible_host: "{{ lookup('env', 'CLONE_IP', default='192.168.101.91') }}"
+        ansible_connection: ssh
+        ansible_user: "{{ lookup('env', 'USER') }}"
+        ansible_ssh_private_key_file: "~/.ssh/id_ed25519"
+
+scenario:
+  name: proxmox-clone
+  test_sequence:
+    - destroy
+    - create
+    - prepare
+    - converge
+    - verify
+    - destroy
+
+verifier:
+  name: ansible

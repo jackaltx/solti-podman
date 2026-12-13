@@ -1,0 +1,54 @@
+---
+# Stop and destroy the test clone (qm over SSH on the Proxmox node).
+# Safe to run when the VM does not exist (first step of the test sequence).
+
+- name: Register Proxmox node
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Add Proxmox node to in-memory inventory
+      ansible.builtin.add_host:
+        name: proxmox_node
+        ansible_host: "{{ hostvars['uut-clone']['proxmox_node'] }}"
+        ansible_user: "{{ lookup('env', 'USER') }}"
+        ansible_connection: ssh
+      changed_when: false
+
+- name: Destroy the test VM
+  hosts: proxmox_node
+  gather_facts: false
+  vars:
+    vmid: "{{ hostvars['uut-clone']['clone_vmid'] }}"
+  tasks:
+    - name: Refuse to touch anything but the test VMID range
+      ansible.builtin.assert:
+        that: (vmid | int) >= 9100 and (vmid | int) <= 9199
+        fail_msg: "CLONE_VMID {{ vmid }} is outside the 9100-9199 test range; refusing to destroy it"
+
+    - name: Check whether the VM exists
+      ansible.builtin.command:
+        cmd: "sudo qm status {{ vmid }}"
+      register: vm_status
+      failed_when: false
+      changed_when: false
+
+    - name: Make sure it is the test clone, not something else
+      ansible.builtin.command:
+        cmd: "sudo qm config {{ vmid }}"
+      register: vm_config
+      changed_when: false
+      failed_when: "'name: uut-podman-clone' not in vm_config.stdout"
+      when: vm_status.rc == 0
+
+    - name: Stop the VM
+      ansible.builtin.command:
+        cmd: "sudo qm stop {{ vmid }} --timeout 120"
+      changed_when: true
+      when: vm_status.rc == 0 and 'running' in vm_status.stdout
+
+    - name: Destroy the VM
+      ansible.builtin.command:
+        cmd: "sudo qm destroy {{ vmid }} --purge"
+      changed_when: true
+      when: vm_status.rc == 0
