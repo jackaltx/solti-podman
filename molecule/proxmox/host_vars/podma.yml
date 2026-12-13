@@ -38,3 +38,6 @@ mongodb_root_password: "{{ lookup('community.hashi_vault.hashi_vault',
 elasticsearch_password: "molecule-Test-Passw0rd"
 grafana_admin_password: "molecule-Test-Passw0rd"
 gitea_admin_password: "molecule-Test-Passw0rd"
+
+# pull images in Ansible before each pod start (solti-podman#32)
+solti_prepull_images: true

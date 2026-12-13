@@ -51,6 +51,8 @@ provisioner:
   inventory:
     group_vars:
       all:
+        # pull images in Ansible before each pod start (solti-podman#32)
+        solti_prepull_images: true
         # clone settings (create/destroy read the same env vars)
         proxmox_node: "{{ lookup('env', 'PROXMOX_NODE', default='magic') }}"
         clone_vmid: "{{ lookup('env', 'CLONE_VMID', default='9110') }}"

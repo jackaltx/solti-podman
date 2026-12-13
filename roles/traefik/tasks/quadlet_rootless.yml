@@ -156,6 +156,11 @@
 - name: Check whether Traefik needs a restart
   ansible.builtin.include_tasks: config_status.yml
 
+# Opt-in pre-pull (molecule sets solti_prepull_images): see _base/tasks/pull_images.yml
+- name: Pull images before start (solti_prepull_images)
+  ansible.builtin.include_tasks: "{{ role_path }}/../_base/tasks/pull_images.yml"
+  when: solti_prepull_images | default(false) | bool
+
 - name: Start Traefik, or restart it to apply new settings
   ansible.builtin.shell: |
     export XDG_RUNTIME_DIR=/run/user/{{ real_user_uid }}

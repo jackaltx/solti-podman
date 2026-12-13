@@ -1,0 +1,22 @@
+---
+# pull_images.yml - Pull the service's images before its pod is started
+#
+# Opt-in: roles include this when `solti_prepull_images` is true (molecule sets it).
+# Without it, Quadlet pulls on first `systemctl start`, inside systemd: a pull failure
+# there is a unit failure with no error in the play, and the pod is stopped
+# (solti-podman#32).
+#
+# Images: service_properties.container_images (preferred) or container_image,
+# the same list _base/cleanup.yml removes.
+
+- name: Pull service images before start
+  become: false
+  ansible.builtin.command: podman pull {{ item }}
+  loop: >-
+    {{ service_properties.container_images
+       | default([service_properties.container_image] if service_properties.container_image is defined else []) }}
+  register: solti_pull
+  retries: 3
+  delay: 10
+  until: solti_pull.rc == 0
+  changed_when: "'Copying blob' in solti_pull.stderr or 'Copying config' in solti_pull.stderr"

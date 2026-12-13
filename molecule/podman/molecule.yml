@@ -70,6 +70,8 @@ provisioner:
   inventory:
     group_vars:
       all:
+        # pull images in Ansible before each pod start (solti-podman#32)
+        solti_prepull_images: true
         ansible_managed: "Ansible managed"
         project_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}"
         report_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}/verify_output"

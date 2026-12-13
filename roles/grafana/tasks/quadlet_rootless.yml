@@ -96,9 +96,25 @@
   changed_when: false
 
 # .......................................................................................
+# Opt-in pre-pull (molecule sets solti_prepull_images): see _base/tasks/pull_images.yml
+- name: Pull images before start (solti_prepull_images)
+  ansible.builtin.include_tasks: "{{ role_path }}/../_base/tasks/pull_images.yml"
+  when: solti_prepull_images | default(false) | bool
+
 - name: Start rootless pod with systemd
   ansible.builtin.shell: |
     export XDG_RUNTIME_DIR=/run/user/{{ real_user_uid }}
     systemctl --user start {{ service_properties.name }}
   become: false
   changed_when: true
+
+# ....................................................................................
+# HTTP, not TCP: the pod's infra container binds the port before grafana-svc is up.
+- name: Wait for Grafana to be ready
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ grafana_port }}/api/health"
+    status_code: 200
+  register: grafana_ready
+  retries: 60
+  delay: 5
+  until: grafana_ready.status == 200
