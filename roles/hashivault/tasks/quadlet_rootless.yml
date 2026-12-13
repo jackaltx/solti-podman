@@ -2,6 +2,7 @@
 #
 # ............................................................................
 - name: Ensure required directories exist
+  become: false # rootless quadlet dirs belong to the service user
   ansible.builtin.file:
     path: "{{ real_user_dir }}/{{ item }}"
     state: directory
