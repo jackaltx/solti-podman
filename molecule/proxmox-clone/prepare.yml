@@ -13,11 +13,33 @@
     # cloud-init is still running and never return, even after cloud-init finishes
     # (2026-12-12: 10 min timeout; the same command returns in 0.2 s once done).
     # boot-finished is written at the end of cloud-init's final stage.
-    - name: Wait for cloud-init to finish
-      ansible.builtin.wait_for:
-        path: /var/lib/cloud/instance/boot-finished
-        timeout: 900
+    - name: Wait for cloud-init, with diagnostics if it stalls
       become: true
+      block:
+        - name: Wait for cloud-init to finish
+          ansible.builtin.wait_for:
+            path: /var/lib/cloud/instance/boot-finished
+            timeout: 900
+      rescue:
+        # The clone is destroyed after a failed run, so capture what cloud-init was doing.
+        - name: Capture cloud-init state
+          ansible.builtin.shell: |
+            set +e
+            echo "== uptime"; uptime
+            echo "== cloud-init / dnf processes"; ps -eo pid,etime,stat,cmd | grep -E 'cloud-init|dnf|rpm' | grep -v grep
+            echo "== systemctl"; systemctl list-units --no-pager 'cloud-*' --all
+            echo "== cloud-init-output.log (tail)"; tail -30 /var/log/cloud-init-output.log
+            echo "== cloud-init.log (tail)"; tail -30 /var/log/cloud-init.log
+          register: cloud_init_diag
+          changed_when: false
+
+        - name: Show cloud-init state
+          ansible.builtin.debug:
+            var: cloud_init_diag.stdout_lines
+
+        - name: Fail — cloud-init did not finish
+          ansible.builtin.fail:
+            msg: "cloud-init did not write boot-finished within 900 s (state above)"
 
     # As root: non-root `cloud-init status` crashes reading its config on Rocky 9.
     - name: Check cloud-init result
