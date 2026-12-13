@@ -1,5 +1,6 @@
 ---
-# Clone the latest CLONE_DISTRO (rocky9|rocky10) template on the Proxmox node, start it, wait for SSH.
+# Clone the latest CLONE_DISTRO (rocky9|rocky10) template on the slot's Proxmox node,
+# size it from the slot (memory/cores/disk), start it, wait for SSH.
 # Runs qm over SSH on the node (same approach as solti-monitoring) — no API token.
 
 - name: Register Proxmox node
@@ -31,14 +32,17 @@
         clone_name: "uut-podman-clone"
         clone_ip: "{{ uut.clone_ip }}"
         clone_gateway: "{{ uut.clone_gateway }}"
-        clone_netmask: 24
+        clone_netmask: "{{ uut.clone_slot.netmask }}"
+        clone_memory: "{{ uut.clone_slot.memory }}"
+        clone_cores: "{{ uut.clone_slot.cores }}"
+        clone_disk_size: "{{ uut.clone_slot.disk }}"
         clone_full: 0 # linked clone: fast, disposable
         clone_ci_user: "{{ lookup('env', 'USER') }}"
         clone_sshkeys: "{{ lookup('file', '~/.ssh/id_ed25519.pub') }}"
 
-    # Templates carry balloon: 1 (= may shrink to 1 MiB). The balloon driver then takes
-    # memory away from the guest: ~4 GB of 8 under host pressure on magic, and on nuc11
-    # it OOM-killed cloud-init during boot (no SSH host keys). Test VMs get fixed memory.
+    # Older templates carry balloon: 1 (= may shrink to 1 MiB; solti-platforms stopped
+    # setting it 2026-12-12). The balloon driver then took memory from test clones: ~half
+    # on a loaded node, and on an idle one it OOM-killed cloud-init at boot. Fixed memory.
     - name: Turn off memory ballooning on the clone
       ansible.builtin.command:
         cmd: "sudo qm set {{ uut.clone_vmid }} --balloon 0"

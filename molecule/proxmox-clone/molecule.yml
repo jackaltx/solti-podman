@@ -14,9 +14,11 @@
 # use the podma scenario (molecule/proxmox) for those.
 #
 # Usage:  ./run-proxmox-tests.sh                  (clone target is the default)
-#         ./run-proxmox-tests.sh -s redis,hashivault
-# Env:    PROXMOX_NODE (default magic), CLONE_VMID (9110), CLONE_IP (192.168.101.91)
-#         VMID/IP differ from solti-monitoring's (9100/.90) so both can run.
+#         ./run-proxmox-tests.sh -n <slot> -d rocky10 -s redis,hashivault
+#
+# Where and how big: a "slot" (node, VMID, IP, memory, cores, disk) from CLONE_SLOTS_FILE,
+# chosen by CLONE_SLOT (default: the file's clone_default_slot). Sizes and topology live
+# in that file, not here — see clone-slots.example.yml; the real one is private.
 
 dependency:
   name: galaxy
@@ -53,11 +55,15 @@ provisioner:
       all:
         # pull images in Ansible before each pod start (solti-podman#32)
         solti_prepull_images: true
-        # clone settings (create/destroy read the same env vars)
-        proxmox_node: "{{ lookup('env', 'PROXMOX_NODE', default='magic') }}"
-        clone_vmid: "{{ lookup('env', 'CLONE_VMID', default='9110') }}"
-        clone_ip: "{{ lookup('env', 'CLONE_IP', default='192.168.101.91') }}"
-        clone_gateway: "192.168.101.254"
+        # clone slot: where the clone runs and how big it is (create/destroy/inventory)
+        clone_slots_file: "{{ lookup('env', 'CLONE_SLOTS_FILE', default=project_root ~ '/molecule/proxmox-clone/clone-slots.example.yml') }}"
+        clone_slots_data: "{{ lookup('file', clone_slots_file) | from_yaml }}"
+        clone_slot_name: "{{ lookup('env', 'CLONE_SLOT', default='') or clone_slots_data.clone_default_slot }}"
+        clone_slot: "{{ clone_slots_data.clone_slots[clone_slot_name] }}"
+        proxmox_node: "{{ clone_slot.node }}"
+        clone_vmid: "{{ clone_slot.vmid }}"
+        clone_ip: "{{ clone_slot.ip }}"
+        clone_gateway: "{{ clone_slot.gateway }}"
         clone_template_distribution: "{{ lookup('env', 'CLONE_DISTRO', default='rocky9') }}"
 
         project_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}"
@@ -81,7 +87,7 @@ provisioner:
 
     host_vars:
       uut-clone:
-        ansible_host: "{{ lookup('env', 'CLONE_IP', default='192.168.101.91') }}"
+        ansible_host: "{{ clone_ip }}"
         ansible_connection: ssh
         ansible_user: "{{ lookup('env', 'USER') }}"
         ansible_ssh_private_key_file: "~/.ssh/id_ed25519"

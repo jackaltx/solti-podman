@@ -9,7 +9,7 @@
 # Usage:
 #   ./run-proxmox-tests.sh -s redis
 #   ./run-proxmox-tests.sh -d rocky10 -s redis
-#   ./run-proxmox-tests.sh -n nuc11 -d rocky10      # second node, runs in parallel with magic
+#   ./run-proxmox-tests.sh -n <slot> -d rocky10     # slots: CLONE_SLOTS_FILE (private)
 #   ./run-proxmox-tests.sh -t podma -s redis,traefik
 
 cd "$(dirname "$(readlink -f "$0")")" || exit 1  # paths below are collection-relative
@@ -22,7 +22,10 @@ fi
 # Defaults
 TARGET="clone"
 DISTRO="rocky9"
-NODE="magic"
+SLOT=""  # default: clone_default_slot in the slots file
+# Where/how big each clone is: private slot file (topology + sizes), example in the repo
+CLONE_SLOTS_FILE="${CLONE_SLOTS_FILE:-../solti-inventory/proxmox-clones.yml}"
+[ -f "$CLONE_SLOTS_FILE" ] || CLONE_SLOTS_FILE="molecule/proxmox-clone/clone-slots.example.yml"
 CLONE_DISTROS="rocky9 rocky10"  # RHEL-family templates on the Proxmox node
 SERVICES=""
 # On-machine profile for a fresh clone: everything except traefik/dns_manager
@@ -46,9 +49,10 @@ Options:
     -h, --help              Display this help and exit
     -t, --target TARGET    clone (default) or podma
     -d, --distro DISTRO    clone template: rocky9 (default) or rocky10
-    -n, --node NODE        Proxmox node for the clone: magic (default) or nuc11;
-                           each node has its own templates, clone VMID and IP,
-                           so one run per node can go in parallel
+    -n, --slot SLOT        clone slot (node, VMID, IP, memory, cores, disk) from
+                           \$CLONE_SLOTS_FILE (now: ${CLONE_SLOTS_FILE});
+                           default: its clone_default_slot. One run per slot at a
+                           time; different slots run in parallel
     -s, --services SVCS    Comma-separated services to test
                            Default (clone): ${CLONE_SERVICES}
                            Default (podma): ${PODMA_SERVICES}
@@ -58,7 +62,7 @@ Examples:
     ${0##*/}                            # all on-machine services on a fresh clone
     ${0##*/} -s redis,hashivault        # subset on a fresh clone
     ${0##*/} -d rocky10 -s redis        # fresh Rocky 10 clone
-    ${0##*/} -n nuc11 -d rocky10        # on nuc11, alongside a magic run
+    ${0##*/} -n <slot-b> -d rocky10     # second slot, alongside a default-slot run
     ${0##*/} -t podma -s redis,traefik  # podma, incl. traefik
     ${0##*/} --services redis
     ${0##*/} -s redis,traefik
@@ -80,8 +84,8 @@ while [[ $# -gt 0 ]]; do
             DISTRO="$2"
             shift 2
             ;;
-        -n|--node)
-            NODE="$2"
+        -n|--slot|--node)
+            SLOT="$2"
             shift 2
             ;;
         -s|--services)
@@ -112,19 +116,26 @@ if [ "$TARGET" = clone ]; then
         echo "Unknown distro: $DISTRO ($CLONE_DISTROS)"; exit 1
     fi
     export CLONE_DISTRO="$DISTRO"
-    # Per-node clone slot (VMIDs are cluster-wide, so each node gets its own).
-    # Explicit CLONE_VMID / CLONE_IP in the environment still win.
-    case "$NODE" in
-        magic) node_vmid=9110; node_ip=192.168.101.91 ;;
-        nuc11) node_vmid=9111; node_ip=192.168.101.92 ;;
-        *) echo "Unknown node: $NODE (magic nuc11)"; exit 1 ;;
-    esac
-    export PROXMOX_NODE="$NODE"
-    export CLONE_VMID="${CLONE_VMID:-$node_vmid}"
-    export CLONE_IP="${CLONE_IP:-$node_ip}"
-    # Own molecule state per node, so a magic run and a nuc11 run don't reset each other
-    export MOLECULE_EPHEMERAL_DIRECTORY="${HOME}/.ansible/tmp/molecule.proxmox-clone-${NODE}"
-    TEST_NAME="${SCENARIO}-${NODE}-${DISTRO}"
+    # Resolve the slot from the slots file (molecule reads the same file via CLONE_SLOT)
+    SLOT_INFO=$(python3 - "$CLONE_SLOTS_FILE" "$SLOT" <<'PY'
+import sys, yaml
+data = yaml.safe_load(open(sys.argv[1]))
+slots = data.get("clone_slots", {})
+name = sys.argv[2] or data.get("clone_default_slot", "")
+if name not in slots:
+    sys.exit(f"Unknown slot '{name}' (have: {' '.join(slots)}) in {sys.argv[1]}")
+s = slots[name]
+missing = [k for k in ("node", "vmid", "ip", "gateway", "netmask", "memory", "cores", "disk") if k not in s]
+if missing:
+    sys.exit(f"Slot '{name}' is missing: {', '.join(missing)}")
+print(name, s["node"], s["vmid"], s["ip"], s["memory"], s["cores"], s["disk"])
+PY
+    ) || exit 1
+    read -r SLOT SLOT_NODE SLOT_VMID SLOT_IP SLOT_MEM SLOT_CORES SLOT_DISK <<< "$SLOT_INFO"
+    export CLONE_SLOTS_FILE="$(readlink -f "$CLONE_SLOTS_FILE")" CLONE_SLOT="$SLOT"
+    # Own molecule state per slot, so parallel runs don't reset each other
+    export MOLECULE_EPHEMERAL_DIRECTORY="${HOME}/.ansible/tmp/molecule.proxmox-clone-${SLOT}"
+    TEST_NAME="${SCENARIO}-${SLOT}-${DISTRO}"
 fi
 
 valid_services=($(grep -oE '^  [a-z0-9_]+:' molecule/vars/services.yml | tr -d ' :'))  # single source: molecule/vars/services.yml
@@ -154,7 +165,7 @@ export MOLECULE_SERVICES="$SERVICES"
     echo "Date:     $(date)"
     echo "Services: $SERVICES"
     echo "Target:   ${TARGET} (scenario ${SCENARIO})"
-    [ "$TARGET" = clone ] && echo "Clone:    ${DISTRO} on ${NODE} (VMID ${CLONE_VMID}, ${CLONE_IP})"
+    [ "$TARGET" = clone ] && echo "Clone:    ${DISTRO}, slot ${SLOT}: ${SLOT_NODE} VMID ${SLOT_VMID} ${SLOT_IP}, ${SLOT_MEM} MiB, ${SLOT_CORES} cores, ${SLOT_DISK}"
     echo "Log:      $LOG_FILE"
     echo "==========================================="
     echo

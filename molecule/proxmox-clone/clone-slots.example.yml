@@ -1,0 +1,32 @@
+---
+# Example test-clone slots for the proxmox-clone scenario.
+# Copy to a private location (your inventory repo) and point CLONE_SLOTS_FILE at it;
+# run-proxmox-tests.sh -n <slot> picks one. Node names, VMIDs and IPs are site topology:
+# keep the real file out of this repo.
+#
+# One slot = one clone at a time. VMIDs are cluster-wide in a Proxmox cluster and must be
+# in 9100-9199 (destroy refuses anything else).
+# Fields (all required): node, vmid, ip, gateway, netmask, memory (MiB), cores, disk
+# (disk grows the clone's boot disk; must be >= the template's disk).
+
+clone_default_slot: pve1-a
+
+clone_slots:
+  pve1-a:
+    node: pve1            # Proxmox node name (= its short hostname); reached over SSH
+    vmid: 9111
+    ip: 192.0.2.92
+    gateway: 192.0.2.1
+    netmask: 24
+    memory: 12288         # full 9-service profile; 8192 is the practical minimum
+    cores: 4
+    disk: 40G
+  pve1-b:
+    node: pve1
+    vmid: 9112
+    ip: 192.0.2.93
+    gateway: 192.0.2.1
+    netmask: 24
+    memory: 12288
+    cores: 4
+    disk: 40G
