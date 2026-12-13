@@ -9,10 +9,19 @@
       ansible.builtin.wait_for_connection:
         timeout: 300
 
-    # As root: non-root `cloud-init status` crashes reading its config (cloud-init 24.4
-    # on Rocky 9) and --wait never returns. timeout bounds it either way.
+    # Not `cloud-init status --wait`: on Rocky 9 (cloud-init 24.4) it can hang while
+    # cloud-init is still running and never return, even after cloud-init finishes
+    # (2026-12-12: 10 min timeout; the same command returns in 0.2 s once done).
+    # boot-finished is written at the end of cloud-init's final stage.
     - name: Wait for cloud-init to finish
-      ansible.builtin.command: timeout 600 cloud-init status --wait
+      ansible.builtin.wait_for:
+        path: /var/lib/cloud/instance/boot-finished
+        timeout: 900
+      become: true
+
+    # As root: non-root `cloud-init status` crashes reading its config on Rocky 9.
+    - name: Check cloud-init result
+      ansible.builtin.command: cloud-init status
       become: true
       register: cloud_init_status
       changed_when: false
