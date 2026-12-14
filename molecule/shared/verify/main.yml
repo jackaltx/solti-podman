@@ -141,20 +141,28 @@
         file: report.yml
 
     # .......................................................................
+    # Results in the shared format (run record + Obsidian notes read verify_results)
+    - name: Results in the shared format
+      ansible.builtin.set_fact:
+        verify_results: >-
+          {{ verify_results | default({}) | combine({service: {
+               'status': 'FAILED' if verification_status[service] | bool else 'PASSED',
+               'details': lookup('vars', service + '_verify_status', default={})}}) }}
+      loop: "{{ testing_services }}"
+      loop_control:
+        loop_var: service
+
+    # Run record (stage 1 of the reporting chain): molecule/shared/run-record/SCHEMA.md
+    - name: Run record
+      ansible.builtin.include_tasks: "{{ project_root }}/molecule/shared/run-record/write-run-record.yml"
+      vars:
+        run_record_collection: solti-podman
+
+    # .......................................................................
     # Obsidian integration - service notes, run summary, hub notes (shared code)
     - name: Obsidian notes
       when: lookup('env', 'OBSIDIAN_ENABLED', default='true') | bool
       block:
-        - name: Obsidian | results in the shared format
-          ansible.builtin.set_fact:
-            verify_results: >-
-              {{ verify_results | default({}) | combine({service: {
-                   'status': 'FAILED' if verification_status[service] | bool else 'PASSED',
-                   'details': lookup('vars', service + '_verify_status', default={})}}) }}
-          loop: "{{ testing_services }}"
-          loop_control:
-            loop_var: service
-
         - name: Obsidian | find diagnostics files in the run dir
           delegate_to: localhost
           ansible.builtin.find:

@@ -159,6 +159,10 @@ mkdir -p "$OUTPUT_DIR"
 LOG_FILE="${OUTPUT_DIR}/${TEST_NAME}-test-${DATE_STAMP}.out"
 
 export MOLECULE_SERVICES="$SERVICES"
+# Run record (molecule/shared/run-record): one run_id for every platform in this run
+RUN_STARTED="${RUN_STARTED:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
+RUN_ID="${RUN_ID:-solti-podman-$(date -u -d "$RUN_STARTED" +%Y%m%dT%H%M%SZ)-$(od -An -N2 -tx1 /dev/urandom | tr -d ' \n')}"
+export RUN_ID RUN_STARTED RUN_RECORD_TOOL="run-proxmox-tests.sh"
 
 {
     echo "=== Molecule Proxmox Test Configuration ==="
