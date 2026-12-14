@@ -1,0 +1,65 @@
+---
+# Publish to Ansible Galaxy on a version tag.
+#   1. bump `version` in galaxy.yml (and CHANGELOG.md) on main
+#   2. git tag v<version> && git push origin v<version>
+# The tag must match galaxy.yml's version or the job stops before publishing.
+# Needs repo secret GALAXY_API_TOKEN (galaxy.ansible.com → Preferences → API key).
+name: Release to Galaxy
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write  # create the GitHub release
+
+jobs:
+  publish:
+    name: Build and publish
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install ansible-core
+        run: pip install ansible-core
+
+      - name: Check tag matches galaxy.yml version
+        run: |
+          version=$(python3 -c 'import yaml; print(yaml.safe_load(open("galaxy.yml"))["version"])')
+          echo "galaxy.yml version: ${version}, tag: ${GITHUB_REF_NAME}"
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match galaxy.yml version ${version}"
+            exit 1
+          fi
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+
+      - name: Build collection
+        run: ansible-galaxy collection build
+
+      - name: Publish to Galaxy
+        env:
+          GALAXY_API_TOKEN: ${{ secrets.GALAXY_API_TOKEN }}
+        run: |
+          if [ -z "${GALAXY_API_TOKEN}" ]; then
+            echo "::error::repo secret GALAXY_API_TOKEN is not set"
+            exit 1
+          fi
+          ansible-galaxy collection publish \
+            "jackaltx-solti_podman-${VERSION}.tar.gz" \
+            --api-key "${GALAXY_API_TOKEN}"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            "jackaltx-solti_podman-${VERSION}.tar.gz" \
+            --title "${GITHUB_REF_NAME}" \
+            --notes "Published to https://galaxy.ansible.com/ui/repo/published/jackaltx/solti_podman/"
