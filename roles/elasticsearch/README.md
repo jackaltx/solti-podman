@@ -184,12 +184,12 @@ podman stats elasticsearch-svc elasticsearch-gui
 
 ```text
 TASK [elasticsearch : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "elasticsearch-svc:UPDATE AVAILABLE - Current: abc123 | Latest: def456"
 }
 
 TASK [elasticsearch : Summary of upgrade status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "UPDATES AVAILABLE for: elasticsearch-svc"
 }
 ```
@@ -198,12 +198,12 @@ ok: [firefly] => {
 
 ```text
 TASK [elasticsearch : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "elasticsearch-svc:Up to date (abc123)"
 }
 
 TASK [elasticsearch : Summary of upgrade status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "All containers up to date"
 }
 ```
@@ -235,13 +235,13 @@ When Traefik is deployed with `elasticsearch_enable_traefik: true`, the service 
 
 ```bash
 source ~/.secrets/LabProvision
-./update-dns-auto.sh firefly
+./update-dns-auto.sh myhost
 ```
 
 This creates:
 
-- `elasticsearch.example.com` → `firefly.example.com`
-- `es.example.com` → `firefly.example.com` (short alias)
+- `elasticsearch.example.com` → `myhost.example.com`
+- `es.example.com` → `myhost.example.com` (short alias)
 
 1. Access via HTTPS:
    - `https://elasticsearch.example.com`
@@ -478,18 +478,18 @@ podman logs elasticsearch-svc
 Deploy to remote hosts using specific inventory:
 
 ```bash
-# Add to inventory/podma.yml with unique service name
+# Add to inventory/myhost2.yml with unique service name
 elasticsearch_svc:
   hosts:
-    podma:
-      elasticsearch_svc_name: "elasticsearch-podma"
+    myhost2:
+      elasticsearch_svc_name: "elasticsearch-myhost2"
   vars:
     elasticsearch_port: 9200
     elasticsearch_gui_port: 8088
 
 # Deploy
-./svc-manage.sh -h podma -i inventory/podma.yml elasticsearch prepare
-./svc-manage.sh -h podma -i inventory/podma.yml elasticsearch deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml elasticsearch prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml elasticsearch deploy
 ```
 
 ## Architecture

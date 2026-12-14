@@ -273,18 +273,18 @@ curl -u elastic:$ELASTIC_PASSWORD http://127.0.0.1:9200/app-logs/_mapping?pretty
 ### Scenario 4: Remote Host Deployment
 
 ```bash
-# Add to inventory/podma.yml
+# Add to inventory/myhost2.yml
 elasticsearch_svc:
   hosts:
-    podma:
-      elasticsearch_svc_name: "elasticsearch-podma"
+    myhost2:
+      elasticsearch_svc_name: "elasticsearch-myhost2"
   vars:
     elasticsearch_port: 9200
     elasticsearch_gui_port: 8088
 
 # Deploy
-./svc-manage.sh -h podma -i inventory/podma.yml elasticsearch prepare
-./svc-manage.sh -h podma -i inventory/podma.yml elasticsearch deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml elasticsearch prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml elasticsearch deploy
 ```
 
 ### Scenario 5: Traefik Integration
@@ -295,11 +295,11 @@ elasticsearch_enable_traefik: true
 
 # Update DNS
 source ~/.secrets/LabProvision
-./update-dns-auto.sh firefly
+./update-dns-auto.sh myhost
 
 # Access via HTTPS
-curl -I -k -u elastic:$ELASTIC_PASSWORD https://elasticsearch.a0a0.org:8080
-curl -I -k https://es.a0a0.org:8080  # Short alias
+curl -I -k -u elastic:$ELASTIC_PASSWORD https://elasticsearch.example.com:8080
+curl -I -k https://es.example.com:8080  # Short alias
 ```
 
 ### Scenario 6: Bulk Document Indexing
@@ -636,8 +636,8 @@ Test with other services:
 ./svc-manage.sh elasticsearch deploy
 
 # Verify Traefik routing
-curl -I -k https://elasticsearch.a0a0.org:8080
-curl -I -k https://es.a0a0.org:8080
+curl -I -k https://elasticsearch.example.com:8080
+curl -I -k https://es.example.com:8080
 
 # Test with application
 # (Example: Log aggregation from fluentd/logstash)

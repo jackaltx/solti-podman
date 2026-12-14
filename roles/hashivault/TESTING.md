@@ -271,20 +271,20 @@ hashivault_port: 8201
 ### Scenario 4: Remote Host Deployment
 
 ```bash
-# Add to inventory/podma.yml
+# Add to inventory/myhost2.yml
 hashivault_svc:
   hosts:
-    podma:
-      hashivault_svc_name: "hashivault-podma"
+    myhost2:
+      hashivault_svc_name: "hashivault-myhost2"
   vars:
     hashivault_port: 8200
 
 # Deploy
-./svc-manage.sh -h podma -i inventory/podma.yml hashivault prepare
-./svc-manage.sh -h podma -i inventory/podma.yml hashivault deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml hashivault prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml hashivault deploy
 
-# Initialize remotely (SSH to podma or use -h flag)
-ssh podma "podman exec hashivault-svc vault operator init"
+# Initialize remotely (SSH to myhost2 or use -h flag)
+ssh myhost2 "podman exec hashivault-svc vault operator init"
 ```
 
 ### Scenario 5: Traefik Integration
@@ -295,10 +295,10 @@ hashivault_enable_traefik: true
 
 # Update DNS
 source ~/.secrets/LabProvision
-./update-dns-auto.sh firefly
+./update-dns-auto.sh myhost
 
 # Access via HTTPS
-curl -sk https://vault.a0a0.org:8080/v1/sys/health | jq
+curl -sk https://vault.example.com:8080/v1/sys/health | jq
 ```
 
 ### Scenario 6: Backup Vault Data
@@ -610,7 +610,7 @@ DELETE_DATA=true ./svc-manage.sh hashivault remove
 ./svc-manage.sh hashivault deploy
 
 # Verify Traefik routing
-curl -sk https://vault.a0a0.org:8080/v1/sys/health | jq
+curl -sk https://vault.example.com:8080/v1/sys/health | jq
 
 # Check Traefik dashboard
 curl -s http://localhost:8080/api/http/routers | \

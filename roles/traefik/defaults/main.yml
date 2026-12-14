@@ -16,7 +16,7 @@ traefik_state: present
 traefik_force_reload: false
 
 # User context for rootless containers (inherited from _base, but defined here for defaults evaluation)
-# ansible_user comes from inventory (lavender, jackaltx, etc.)
+# ansible_user comes from inventory (e.g. your deploy user)
 real_user: "{{ ansible_user }}"
 real_user_dir: "{{ ansible_facts.getent_passwd[ansible_user][4] if ansible_user in (ansible_facts.getent_passwd | default({})) else '/home/' + ansible_user }}"  # target-side home (getent), never controller-side ~ expansion
 real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_user in (ansible_facts.getent_passwd | default({})) else lookup('pipe', 'id -u ' + ansible_user)
@@ -48,7 +48,7 @@ traefik_https_port: "{{ '443' if traefik_privileged else '8443' }}"
 
 # Let's Encrypt settings
 traefik_enable_ssl: true
-traefik_acme_email: "jack@lavnet.net"
+traefik_acme_email: "admin@{{ domain }}"   # set your real address in inventory
 traefik_acme_staging: false
 
 # DNS challenge timing, in seconds. Linode can be slow to publish new records.

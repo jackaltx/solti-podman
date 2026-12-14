@@ -41,7 +41,7 @@ Runs health checks and functional tests.
 
 - **MongoDB**: `mongodb://localhost:27017`
 - **Mongo Express**: `http://localhost:8082`
-- **With Traefik SSL**: `https://mongodb.a0a0.org:8080`
+- **With Traefik SSL**: `https://mongodb.example.com:8080`
 
 ## Configuration
 
@@ -137,10 +137,10 @@ db.users.find()
 
    ```bash
    source ~/.secrets/LabProvision
-   ./update-dns-auto.sh firefly
+   ./update-dns-auto.sh myhost
    ```
 
-3. Access: `https://mongodb.a0a0.org:8080`
+3. Access: `https://mongodb.example.com:8080`
 
 ## Troubleshooting
 

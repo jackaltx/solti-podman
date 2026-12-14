@@ -275,10 +275,10 @@ When Traefik is deployed with `gitea_enable_tls: true`, the service automaticall
 
 ```bash
 source ~/.secrets/LabProvision
-./update-dns-auto.sh firefly
+./update-dns-auto.sh myhost
 ```
 
-This creates: `git.example.com` → `firefly.a0a0.org`
+This creates: `git.example.com` → `myhost.example.com`
 
 1. Access via HTTPS:
    - `https://git.example.com:8080` (web UI)
@@ -475,18 +475,18 @@ curl -H "Host: git.example.com" http://localhost
 Deploy to remote hosts using specific inventory:
 
 ```bash
-# Add to inventory/podma.yml with unique service name
+# Add to inventory/myhost2.yml with unique service name
 gitea_svc:
   hosts:
-    podma:
-      gitea_svc_name: "gitea-podma"
+    myhost2:
+      gitea_svc_name: "gitea-myhost2"
   vars:
     gitea_http_port: 3000
     gitea_ssh_port: 2222
 
 # Deploy
-./svc-manage.sh -h podma -i inventory/podma.yml gitea prepare
-./svc-manage.sh -h podma -i inventory/podma.yml gitea deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml gitea prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml gitea deploy
 ```
 
 ## Architecture
@@ -517,7 +517,7 @@ This role follows the SOLTI container pattern:
 │ (SSL Termination)│
 └────────┬────────┘
          │
-    git.a0a0.org:8080
+    git.example.com:8080
 ```
 
 See [docs/Claude-new-quadlet.md](../docs/Claude-new-quadlet.md) for complete pattern documentation.

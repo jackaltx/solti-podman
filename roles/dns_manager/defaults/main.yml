@@ -23,7 +23,7 @@ dns_manager_verify_nameservers:
 
 # Limit to records whose target is one of these inventory hosts.
 # Empty = every host in the inventory. Accepts a list or a comma string:
-#   -e dns_manager_hosts=podma,dockarr
+#   -e dns_manager_hosts=myhost,myhost2
 dns_manager_hosts: []
 
 # remove with an empty dns_manager_hosts would delete every host's records;

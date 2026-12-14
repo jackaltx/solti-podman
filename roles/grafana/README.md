@@ -198,12 +198,12 @@ podman stats grafana-svc
 
 ```text
 TASK [grafana : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "grafana-svc:UPDATE AVAILABLE - Current: abc123 | Latest: def456"
 }
 
 TASK [grafana : Summary of upgrade status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "UPDATES AVAILABLE for: grafana-svc"
 }
 ```
@@ -212,12 +212,12 @@ ok: [firefly] => {
 
 ```text
 TASK [grafana : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "grafana-svc:Up to date (abc123)"
 }
 
 TASK [grafana : Summary of upgrade status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "All containers up to date"
 }
 ```
@@ -249,10 +249,10 @@ When Traefik is deployed with `grafana_enable_traefik: true`, the service automa
 
 ```bash
 source ~/.secrets/LabProvision
-./update-dns-auto.sh firefly
+./update-dns-auto.sh myhost
 ```
 
-This creates: `grafana.example.com` → `firefly.example.com`
+This creates: `grafana.example.com` → `myhost.example.com`
 
 1. Access via HTTPS:
    - `https://grafana.example.com`
@@ -391,17 +391,17 @@ ls -Z ~/grafana-data/
 Deploy to remote hosts using specific inventory:
 
 ```bash
-# Add to inventory/podma.yml with unique service name
+# Add to inventory/myhost2.yml with unique service name
 grafana_svc:
   hosts:
-    podma:
-      grafana_svc_name: "grafana-podma"
+    myhost2:
+      grafana_svc_name: "grafana-myhost2"
   vars:
     grafana_port: 3000
 
 # Deploy
-./svc-manage.sh -h podma -i inventory/podma.yml grafana prepare
-./svc-manage.sh -h podma -i inventory/podma.yml grafana deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana deploy
 ```
 
 ## Architecture

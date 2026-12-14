@@ -249,7 +249,7 @@ open http://localhost:9999
 
 ```text
 TASK [traefik : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "traefik-svc:UPDATE AVAILABLE - Current: abc123 | Latest: def456"
 }
 ```
@@ -258,7 +258,7 @@ ok: [firefly] => {
 
 ```text
 TASK [traefik : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "traefik-svc:Up to date (abc123)"
 }
 ```
@@ -460,22 +460,22 @@ curl http://localhost:service_port
 Deploy to remote hosts using specific inventory:
 
 ```bash
-# Add to inventory/podma.yml
+# Add to inventory/myhost2.yml
 traefik_svc:
   hosts:
-    podma:
-      traefik_svc_name: "traefik-podma"
+    myhost2:
+      traefik_svc_name: "traefik-myhost2"
   vars:
     traefik_http_port: 8080
     traefik_https_port: 8443
     traefik_dashboard_port: 9999
 
 # Deploy
-./svc-manage.sh -h podma -i inventory/podma.yml traefik prepare
-./svc-manage.sh -h podma -i inventory/podma.yml traefik deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml traefik prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml traefik deploy
 
 # Verify
-./svc-manage.sh -h podma -i inventory/podma.yml traefik verify
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml traefik verify
 ```
 
 **Note**: Each remote host needs its own DNS configuration and API token.

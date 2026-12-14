@@ -58,7 +58,7 @@ Runs health checks and functional tests.
 
 - **Redis Server**: `localhost:6379` (direct connection)
 - **Redis Commander**: `http://localhost:8081` (web interface)
-- **With Traefik SSL**: `https://redis-ui.a0a0.org:8080`
+- **With Traefik SSL**: `https://redis-ui.example.com:8080`
 
 ## Configuration
 
@@ -190,12 +190,12 @@ podman stats redis-svc redis-gui
 
 ```text
 TASK [redis : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "redis-svc:UPDATE AVAILABLE - Current: abc123 | Latest: def456"
 }
 
 TASK [redis : Summary of upgrade status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "UPDATES AVAILABLE for: redis-svc"
 }
 ```
@@ -204,12 +204,12 @@ ok: [firefly] => {
 
 ```text
 TASK [redis : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "redis-svc:Up to date (abc123)"
 }
 
 TASK [redis : Summary of upgrade status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "All containers up to date"
 }
 ```
@@ -241,13 +241,13 @@ When Traefik is deployed with `redis_enable_traefik: true`, the service automati
 
 ```bash
 source ~/.secrets/LabProvision
-./update-dns-auto.sh firefly
+./update-dns-auto.sh myhost
 ```
 
-This creates: `redis-ui.a0a0.org` → `firefly.a0a0.org`
+This creates: `redis-ui.example.com` → `myhost.example.com`
 
 1. Access via HTTPS:
-   - `https://redis-ui.a0a0.org:8080`
+   - `https://redis-ui.example.com:8080`
 
 ## Advanced Usage
 
@@ -283,7 +283,7 @@ results = r.keys('test:result:*')
 python run_tests.py
 
 # Analyze results via Redis Commander
-open https://redis-ui.a0a0.org:8080
+open https://redis-ui.example.com:8080
 
 # Clean up when done
 ./svc-manage.sh redis remove
@@ -394,18 +394,18 @@ redis_maxmemory_policy: "allkeys-lru"  # or "volatile-lru", "noeviction"
 Deploy to remote hosts using specific inventory:
 
 ```bash
-# Add to inventory/podma.yml with unique service name
+# Add to inventory/myhost2.yml with unique service name
 redis_svc:
   hosts:
-    podma:
-      redis_svc_name: "redis-podma"
+    myhost2:
+      redis_svc_name: "redis-myhost2"
   vars:
     redis_port: 6379
     redis_gui_port: 8081
 
 # Deploy
-./svc-manage.sh -h podma -i inventory/podma.yml redis prepare
-./svc-manage.sh -h podma -i inventory/podma.yml redis deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml redis prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml redis deploy
 ```
 
 ## Architecture
@@ -432,7 +432,7 @@ This role follows the SOLTI container pattern:
                               │  (SSL Termination)│
                               └──────────────────┘
                                        │
-                              https://redis-ui.a0a0.org:8080
+                              https://redis-ui.example.com:8080
 ```
 
 See [docs/Claude-new-quadlet.md](../docs/Claude-new-quadlet.md) for complete pattern documentation.

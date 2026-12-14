@@ -72,7 +72,7 @@ Configure in `inventory/localhost.yml`:
 ```yaml
 obsidian_svc:
   hosts:
-    firefly:
+    myhost:
       obsidian_svc_name: "obsidian"
   vars:
     # Data directory
@@ -183,12 +183,12 @@ curl -I http://127.0.0.1:3010
 
 ```text
 TASK [obsidian : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "obsidian-svc:UPDATE AVAILABLE - Current: 6b0aeac82a38 | Latest: 8f9d2e4a3b1c"
 }
 
 TASK [obsidian : Summary of upgrade status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "UPDATES AVAILABLE for: obsidian-svc"
 }
 ```
@@ -197,12 +197,12 @@ ok: [firefly] => {
 
 ```text
 TASK [obsidian : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "obsidian-svc:Up to date (6b0aeac82a38)"
 }
 
 TASK [obsidian : Summary of upgrade status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "All containers up to date"
 }
 ```
@@ -234,13 +234,13 @@ When Traefik is deployed with `obsidian_enable_traefik: true`, the service autom
 
 ```bash
 source ~/.secrets/LabProvision
-./update-dns-auto.sh firefly
+./update-dns-auto.sh myhost
 ```
 
-This creates: `obsidian.a0a0.org` → `firefly.a0a0.org`
+This creates: `obsidian.example.com` → `myhost.example.com`
 
 2. Access via HTTPS:
-   - <https://obsidian.a0a0.org:8080>
+   - <https://obsidian.example.com:8080>
 
 ## Advanced Usage
 
@@ -328,18 +328,18 @@ shm_size: "2gb"  # Increase from default 1gb
 Deploy to remote hosts using specific inventory:
 
 ```bash
-# Add to inventory/podma.yml with unique service name
+# Add to inventory/myhost2.yml with unique service name
 obsidian_svc:
   hosts:
-    podma:
-      obsidian_svc_name: "obsidian-podma"
+    myhost2:
+      obsidian_svc_name: "obsidian-myhost2"
   vars:
     obsidian_port: 3002  # Avoid port conflicts
     obsidian_https_port: 3003
 
 # Deploy
-./svc-manage.sh -h podma -i inventory/podma.yml obsidian prepare
-./svc-manage.sh -h podma -i inventory/podma.yml obsidian deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml obsidian prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml obsidian deploy
 ```
 
 ## Architecture

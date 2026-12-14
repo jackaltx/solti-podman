@@ -34,30 +34,30 @@ ansible-galaxy collection install linode.cloud
 
 **Prepare** - Check requirements:
 ```bash
-./svc-manage.sh -i inventory/podma.yml dns_manager prepare
+./svc-manage.sh -i inventory/myhost2.yml dns_manager prepare
 ```
 
 **Deploy** - Create DNS records for all services:
 ```bash
 export LINODE_TOKEN="your-api-token"
-./svc-manage.sh -i inventory/podma.yml dns_manager deploy
+./svc-manage.sh -i inventory/myhost2.yml dns_manager deploy
 ```
 
 **Remove** - Delete all DNS records:
 ```bash
-./svc-manage.sh -i inventory/podma.yml dns_manager remove
+./svc-manage.sh -i inventory/myhost2.yml dns_manager remove
 ```
 
 ### Task Execution (svc-manage.sh)
 
 **Sync** - Update DNS records (idempotent):
 ```bash
-./svc-manage.sh -i inventory/podma.yml dns_manager sync
+./svc-manage.sh -i inventory/myhost2.yml dns_manager sync
 ```
 
 **Verify** - Check DNS propagation:
 ```bash
-./svc-manage.sh -i inventory/podma.yml dns_manager verify
+./svc-manage.sh -i inventory/myhost2.yml dns_manager verify
 ```
 
 ## How It Works
@@ -70,23 +70,23 @@ export LINODE_TOKEN="your-api-token"
 ## Example Workflow
 
 ```bash
-# Initial setup for podma host
+# Initial setup for myhost2 host
 export LINODE_TOKEN="your-token-here"
 
 # Deploy services
-./svc-manage.sh -i inventory/podma.yml redis deploy
-./svc-manage.sh -i inventory/podma.yml elasticsearch deploy
-./svc-manage.sh -i inventory/podma.yml traefik deploy
+./svc-manage.sh -i inventory/myhost2.yml redis deploy
+./svc-manage.sh -i inventory/myhost2.yml elasticsearch deploy
+./svc-manage.sh -i inventory/myhost2.yml traefik deploy
 
 # Create DNS records for all deployed services
-./svc-manage.sh -i inventory/podma.yml dns_manager deploy
+./svc-manage.sh -i inventory/myhost2.yml dns_manager deploy
 
 # Verify DNS propagation
-./svc-manage.sh -i inventory/podma.yml dns_manager verify
+./svc-manage.sh -i inventory/myhost2.yml dns_manager verify
 
 # Later: Add new service and sync DNS
-./svc-manage.sh -i inventory/podma.yml mattermost deploy
-./svc-manage.sh -i inventory/podma.yml dns_manager sync
+./svc-manage.sh -i inventory/myhost2.yml mattermost deploy
+./svc-manage.sh -i inventory/myhost2.yml dns_manager sync
 
 # When decommissioning host
 ./svc-manage.sh -i inventory/old-host.yml dns_manager remove
@@ -113,7 +113,7 @@ dns_manager_debug: false                  # Enable debug output
   lookup in `group_vars/all.yml` (svc-manage.sh always runs dns_manager against localhost).
 - `dns_manager_no_log` - hide secret-bearing output (default `mylab_nolog`, true)
 - `dns_manager_hosts` - limit sync/verify/remove to records targeting these inventory hosts
-  (list, or comma string: `-e dns_manager_hosts=podma,dockarr`). Empty = all hosts.
+  (list, or comma string: `-e dns_manager_hosts=myhost2,myhost3`). Empty = all hosts.
 - `dns_manager_remove_all` - `remove` refuses to run with an empty `dns_manager_hosts`
   unless this is `true` (it would delete every host's records)
 
@@ -124,29 +124,29 @@ only: Linode publishes zone changes on a schedule, so public DNS can lag the API
 Remove one host's records:
 
 ```bash
-./svc-manage.sh -i inventory/podma.yml dns_manager remove -e dns_manager_hosts=podma
+./svc-manage.sh -i inventory/myhost2.yml dns_manager remove -e dns_manager_hosts=myhost2
 ```
 
 ### Discovered Variables
 
 The role automatically discovers service names from inventory:
-- `elasticsearch_svc_name` → Creates `elasticsearch-test.a0a0.org`
-- `redis_svc_name` → Creates `redis-ui-test.a0a0.org`
-- `mattermost_svc_name` → Creates `mattermost-test.a0a0.org`
+- `elasticsearch_svc_name` → Creates `elasticsearch-test.example.com`
+- `redis_svc_name` → Creates `redis-ui-test.example.com`
+- `mattermost_svc_name` → Creates `mattermost-test.example.com`
 
 ## DNS Record Structure
 
-For host `podma` with domain `a0a0.org`:
+For host `myhost2` with domain `example.com`:
 
 ```
-redis-ui-test.a0a0.org         → CNAME podma.a0a0.org
-elasticsearch-test.a0a0.org    → CNAME podma.a0a0.org
-mattermost-test.a0a0.org       → CNAME podma.a0a0.org
+redis-ui-test.example.com         → CNAME myhost2.example.com
+elasticsearch-test.example.com    → CNAME myhost2.example.com
+mattermost-test.example.com       → CNAME myhost2.example.com
 ```
 
 Combined with Traefik SSL termination:
 ```
-https://redis-ui-test.a0a0.org:8080 → Traefik → redis container
+https://redis-ui-test.example.com:8080 → Traefik → redis container
 ```
 
 ## Integration with Inventory
@@ -154,26 +154,26 @@ https://redis-ui-test.a0a0.org:8080 → Traefik → redis container
 The role works with the standard inventory structure:
 
 ```yaml
-# inventory/podma.yml
+# inventory/myhost2.yml
 all:
   vars:
-    domain: a0a0.org
+    domain: example.com
 
   children:
     mylab:
       hosts:
-        podma:
-          ansible_host: "podma.a0a0.org"
+        myhost2:
+          ansible_host: "myhost2.example.com"
 
       children:
         redis_svc:
           hosts:
-            podma:
+            myhost2:
               redis_svc_name: "redis-ui-test"
 
         elasticsearch_svc:
           hosts:
-            podma:
+            myhost2:
               elasticsearch_svc_name: "elasticsearch-test"
 ```
 

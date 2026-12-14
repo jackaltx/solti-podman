@@ -7,7 +7,7 @@ This document contains executable lifecycle tests for the Grafana service. These
 - Host configured (NOPASSWD sudo recommended, or be prepared for password prompts)
 - Environment variable set: `GRAFANA_ADMIN_PASSWORD` (optional, defaults to "changeme")
 - Network connectivity to `docker.io`
-- Inventory file prepared (`inventory/localhost.yml` or `inventory/podma.yml`)
+- Inventory file prepared (`inventory/localhost.yml` or `inventory/myhost2.yml`)
 
 ## Test 1: Fresh Install (Complete Removal and Reinstall)
 
@@ -21,7 +21,7 @@ This document contains executable lifecycle tests for the Grafana service. These
 
 ```bash
 # Remove service, data, AND container images (destructive!)
-DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh -h podma -i inventory/podma.yml grafana remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana remove
 ```
 
 **Expected outcome:**
@@ -35,9 +35,9 @@ DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh -h podma -i inventory/podma.
 
 ```bash
 # All of these should fail/return empty
-ssh podma.a0a0.org "systemctl --user status grafana-pod"           # Should fail (inactive)
-ssh podma.a0a0.org "ls ~/grafana-data"                             # Should fail (no such file)
-ssh podma.a0a0.org "podman images | grep grafana"                  # Should be empty
+ssh myhost2.example.com "systemctl --user status grafana-pod"           # Should fail (inactive)
+ssh myhost2.example.com "ls ~/grafana-data"                             # Should fail (no such file)
+ssh myhost2.example.com "podman images | grep grafana"                  # Should be empty
 ```
 
 ---
@@ -45,7 +45,7 @@ ssh podma.a0a0.org "podman images | grep grafana"                  # Should be e
 ### Step 2: Prepare
 
 ```bash
-./svc-manage.sh -h podma -i inventory/podma.yml grafana prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana prepare
 ```
 
 **Expected outcome:**
@@ -58,8 +58,8 @@ ssh podma.a0a0.org "podman images | grep grafana"                  # Should be e
 **Verification:**
 
 ```bash
-ssh podma.a0a0.org "ls -ld ~/grafana-data/"                        # Should exist with correct ownership
-ssh podma.a0a0.org "ls -la ~/grafana-data/"                        # Should show all subdirectories
+ssh myhost2.example.com "ls -ld ~/grafana-data/"                        # Should exist with correct ownership
+ssh myhost2.example.com "ls -la ~/grafana-data/"                        # Should show all subdirectories
 ```
 
 **Expected changes:** 2 (directory creation, SELinux context)
@@ -69,7 +69,7 @@ ssh podma.a0a0.org "ls -la ~/grafana-data/"                        # Should show
 ### Step 3: Deploy
 
 ```bash
-./svc-manage.sh -h podma -i inventory/podma.yml grafana deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana deploy
 ```
 
 **Expected outcome:**
@@ -86,9 +86,9 @@ ssh podma.a0a0.org "ls -la ~/grafana-data/"                        # Should show
 **Verification:**
 
 ```bash
-ssh podma.a0a0.org "systemctl --user status grafana-pod"           # Should be active (running)
-ssh podma.a0a0.org "podman ps --filter pod=grafana"                # Should show 2 containers
-ssh podma.a0a0.org "podman images | grep grafana"                  # Should show grafana image
+ssh myhost2.example.com "systemctl --user status grafana-pod"           # Should be active (running)
+ssh myhost2.example.com "podman ps --filter pod=grafana"                # Should show 2 containers
+ssh myhost2.example.com "podman images | grep grafana"                  # Should show grafana image
 ```
 
 **Expected changes:** 6 (config template, env file, 2 quadlets, service start, handler restart)
@@ -106,7 +106,7 @@ Skip this step.
 ### Step 5: Verify
 
 ```bash
-./svc-manage.sh -h podma -i inventory/podma.yml grafana verify
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana verify
 ```
 
 **Expected outcome:**
@@ -120,10 +120,10 @@ Skip this step.
 
 ```bash
 # Manual verification if automated verify fails
-ssh podma.a0a0.org "curl -s http://localhost:3000/api/health" | jq
+ssh myhost2.example.com "curl -s http://localhost:3000/api/health" | jq
 # Expected: {"commit":"...","database":"ok","version":"..."}
 
-ssh podma.a0a0.org "curl -s -u admin:changeme http://localhost:3000/api/org" | jq
+ssh myhost2.example.com "curl -s -u admin:changeme http://localhost:3000/api/org" | jq
 # Expected: {"id":1,"name":"Main Org.",...}
 ```
 
@@ -135,7 +135,7 @@ ssh podma.a0a0.org "curl -s -u admin:changeme http://localhost:3000/api/org" | j
 
 ```bash
 # If this was just a test, remove everything
-DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh -h podma -i inventory/podma.yml grafana remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana remove
 ```
 
 **Expected outcome:** Clean system, ready for next test
@@ -155,7 +155,7 @@ DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh -h podma -i inventory/podma.
 #### Step 1: Check for upgrades
 
 ```bash
-./svc-manage.sh -h podma -i inventory/podma.yml grafana check_upgrade
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana check_upgrade
 ```
 
 **Expected outcome:**
@@ -174,11 +174,11 @@ DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh -h podma -i inventory/podma.
 
 ```bash
 # Remove only the image (keep data and configuration)
-DELETE_IMAGES=true ./svc-manage.sh -h podma -i inventory/podma.yml grafana remove
+DELETE_IMAGES=true ./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana remove
 
 # Redeploy (will pull new image)
-./svc-manage.sh -h podma -i inventory/podma.yml grafana prepare
-./svc-manage.sh -h podma -i inventory/podma.yml grafana deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana deploy
 ```
 
 **Expected outcome:**
@@ -192,7 +192,7 @@ DELETE_IMAGES=true ./svc-manage.sh -h podma -i inventory/podma.yml grafana remov
 #### Step 3: Verify upgrade
 
 ```bash
-./svc-manage.sh -h podma -i inventory/podma.yml grafana verify
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana verify
 ```
 
 **Expected outcome:**
@@ -238,7 +238,7 @@ Error: error pulling image "docker.io/grafana/grafana:latest": ...
 **Solution:** Check network connectivity, try manual pull:
 
 ```bash
-ssh podma.a0a0.org "podman pull docker.io/grafana/grafana:latest"
+ssh myhost2.example.com "podman pull docker.io/grafana/grafana:latest"
 ```
 
 ---
@@ -252,8 +252,8 @@ Job for grafana-pod.service failed
 **Solution:** Check logs:
 
 ```bash
-ssh podma.a0a0.org "journalctl --user -u grafana-pod -n 50"
-ssh podma.a0a0.org "podman logs grafana-svc"
+ssh myhost2.example.com "journalctl --user -u grafana-pod -n 50"
+ssh myhost2.example.com "podman logs grafana-svc"
 ```
 
 ---
@@ -267,7 +267,7 @@ curl: (7) Failed to connect to localhost port 3000
 **Solution:** Wait a few seconds for container to fully start, then retry:
 
 ```bash
-ssh podma.a0a0.org "podman ps --filter pod=grafana"  # Verify container is up
+ssh myhost2.example.com "podman ps --filter pod=grafana"  # Verify container is up
 sleep 10  # Wait for Grafana to initialize
 # Retry verification
 ```
@@ -282,7 +282,7 @@ sleep 10  # Wait for Grafana to initialize
 
 ```bash
 # Test HTTPS access via Traefik
-curl -k https://grafana.a0a0.org:8443/api/health
+curl -k https://grafana.example.com:8443/api/health
 ```
 
 **Expected outcome:**
@@ -299,10 +299,10 @@ All tests can be executed in sequence:
 
 ```bash
 # Full test cycle (Fresh Install)
-DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh -h podma -i inventory/podma.yml grafana remove && \
-./svc-manage.sh -h podma -i inventory/podma.yml grafana prepare && \
-./svc-manage.sh -h podma -i inventory/podma.yml grafana deploy && \
-./svc-manage.sh -h podma -i inventory/podma.yml grafana verify
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana remove && \
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana prepare && \
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana deploy && \
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml grafana verify
 
 # Check exit code
 echo "Test result: $?"  # 0 = success, non-zero = failure
@@ -332,10 +332,10 @@ These tests are designed for automated execution in CI/CD pipelines:
 
 | Host | Inventory | Test Type | Expected Duration |
 |------|-----------|-----------|-------------------|
-| firefly | localhost.yml | Fresh Install | 2-3 min |
-| podma | podma.yml | Fresh Install | 2-3 min |
-| podma | podma.yml | Upgrade | 1-2 min |
-| firefly | localhost.yml | Upgrade | 1-2 min |
+| myhost | localhost.yml | Fresh Install | 2-3 min |
+| myhost2 | myhost2.yml | Fresh Install | 2-3 min |
+| myhost2 | myhost2.yml | Upgrade | 1-2 min |
+| myhost | localhost.yml | Upgrade | 1-2 min |
 
 ---
 

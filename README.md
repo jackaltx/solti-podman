@@ -87,15 +87,15 @@ Applications:
 ### Remote Host Deployment
 
 ```bash
-# Deploy to remote host (e.g., podma)
-./svc-manage.sh -h podma -i inventory/podma.yml redis prepare
-./svc-manage.sh -h podma -i inventory/podma.yml redis deploy
+# Deploy to remote host (e.g., myhost2)
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml redis prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml redis deploy
 
 # Verify remote service
-./svc-manage.sh -h podma -i inventory/podma.yml redis verify
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml redis verify
 
 # Clean up remote host
-./svc-manage.sh -h podma -i inventory/podma.yml redis remove
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml redis remove
 ```
 
 > **Note**: `svc-manage.sh` will prompt for your sudo password. This is required because containers create files with elevated ownership that your user cannot modify without privileges.
@@ -249,7 +249,7 @@ DELETE_DATA=true ./svc-manage.sh redis remove
 ./svc-manage.sh redis check_upgrade
 
 # Remote host
-./svc-manage.sh -h podma -i inventory/podma.yml redis deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml redis deploy
 ```
 
 The generated playbooks are simpler than the originals — Matrix pre/post tasks are

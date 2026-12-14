@@ -65,7 +65,7 @@ Runs health checks, tests database creation, and validates write/query operation
 
 - **Local HTTP API**: `http://127.0.0.1:8087`
 - **Health endpoint**: `http://127.0.0.1:8087/health`
-- **With Traefik SSL**: `https://influxdb3.a0a0.org:8080`
+- **With Traefik SSL**: `https://influxdb3.example.com:8080`
 - **v3 Write API**: `http://127.0.0.1:8087/api/v3/write?db=DATABASE`
 - **v3 Query API**: `http://127.0.0.1:8087/api/v3/query?db=DATABASE&q=QUERY`
 
@@ -76,7 +76,7 @@ Runs health checks, tests database creation, and validates write/query operation
 ```yaml
 influxdb3_svc:
   hosts:
-    firefly:
+    myhost:
   vars:
     influxdb3_port: 8087                    # Host port (configurable)
     influxdb3_data_dir: "~/influxdb3-data"  # Data directory
@@ -250,12 +250,12 @@ du -sh ~/influxdb3-data/data/
 
 ```text
 TASK [influxdb3 : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "influxdb3-svc:UPDATE AVAILABLE - Current: abc123 | Latest: def456"
 }
 
 TASK [influxdb3 : Summary of upgrade status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "UPDATES AVAILABLE for: influxdb3-svc"
 }
 ```
@@ -264,12 +264,12 @@ ok: [firefly] => {
 
 ```text
 TASK [influxdb3 : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "influxdb3-svc:Up to date (abc123)"
 }
 
 TASK [influxdb3 : Summary of upgrade status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "All containers up to date"
 }
 ```
@@ -360,10 +360,10 @@ traefik.http.services.influxdb3.loadbalancer.server.port=8087
 ```bash
 # HTTPS only (port 8080)
 TOKEN=$(jq -r '.token' ~/.secrets/influxdb3-secrets/admin-token.json)
-curl https://influxdb3.a0a0.org:8080/health
+curl https://influxdb3.example.com:8080/health
 
 # Write via SSL
-curl -X POST "https://influxdb3.a0a0.org:8080/api/v3/write?db=telegraf" \
+curl -X POST "https://influxdb3.example.com:8080/api/v3/write?db=telegraf" \
   -H "Authorization: Bearer ${TOKEN}" \
   --data-binary "cpu,host=server01 usage=23.5"
 ```
@@ -424,7 +424,7 @@ ss -tulpn | grep :8087
 ```yaml
 influxdb3_svc:
   hosts:
-    firefly:
+    myhost:
       influxdb3_port: 8182  # Use different port
 ```
 
@@ -556,22 +556,22 @@ systemctl --user status traefik-pod
 Deploy to remote hosts using specific inventory:
 
 ```bash
-# Add to inventory/podma.yml with unique service name
+# Add to inventory/myhost2.yml with unique service name
 influxdb3_svc:
   hosts:
-    podma:
-      influxdb3_svc_name: "influxdb3-podma"
+    myhost2:
+      influxdb3_svc_name: "influxdb3-myhost2"
   vars:
     influxdb3_port: 8087
 
 # Deployment workflow
-./svc-manage.sh -h podma -i inventory/podma.yml influxdb3 prepare
-./svc-manage.sh -h podma -i inventory/podma.yml influxdb3 deploy
-./svc-manage.sh -h podma -i inventory/podma.yml influxdb3 configure
-./svc-manage.sh -h podma -i inventory/podma.yml influxdb3 verify
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml influxdb3 prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml influxdb3 deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml influxdb3 configure
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml influxdb3 verify
 ```
 
-**Localhost variant** (replace `-h podma -i inventory/podma.yml` with no flags):
+**Localhost variant** (replace `-h myhost2 -i inventory/myhost2.yml` with no flags):
 
 ```bash
 ./svc-manage.sh influxdb3 prepare
@@ -604,7 +604,7 @@ This role follows the SOLTI container pattern:
               │   Files   │      │ (Port 8080)  │
               └───────────┘      └──────────────┘
                                          │
-                              https://influxdb3.a0a0.org:8080
+                              https://influxdb3.example.com:8080
 ```
 
 See [docs/Solti-Container-Pattern.md](../../docs/Solti-Container-Pattern.md) for complete pattern documentation.

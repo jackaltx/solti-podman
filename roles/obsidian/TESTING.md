@@ -135,18 +135,18 @@ obsidian_tz: "America/New_York"
 ### Scenario 3: Remote Host Deployment
 
 ```bash
-# Add to inventory/podma.yml
+# Add to inventory/myhost2.yml
 obsidian_svc:
   hosts:
-    podma:
-      obsidian_svc_name: "obsidian-podma"
+    myhost2:
+      obsidian_svc_name: "obsidian-myhost2"
   vars:
     obsidian_port: 3000
     obsidian_https_port: 3001
 
 # Deploy
-./svc-manage.sh -h podma -i inventory/podma.yml obsidian prepare
-./svc-manage.sh -h podma -i inventory/podma.yml obsidian deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml obsidian prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml obsidian deploy
 ```
 
 ### Scenario 4: Traefik Integration
@@ -157,10 +157,10 @@ obsidian_enable_traefik: true
 
 # Update DNS
 source ~/.secrets/LabProvision
-./update-dns-auto.sh firefly
+./update-dns-auto.sh myhost
 
 # Access via HTTPS
-curl -I https://obsidian.a0a0.org:8080
+curl -I https://obsidian.example.com:8080
 ```
 
 ## Verification Checklist
@@ -279,7 +279,7 @@ Test with other services:
 ./svc-manage.sh obsidian deploy
 
 # Verify Traefik routing
-curl -I https://obsidian.a0a0.org:8080
+curl -I https://obsidian.example.com:8080
 
 # Deploy with HashiVault (future credential integration)
 ./svc-manage.sh hashivault deploy

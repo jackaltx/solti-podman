@@ -328,13 +328,13 @@ When Traefik is deployed with `hashivault_enable_traefik: true`, the service aut
 
 ```bash
 source ~/.secrets/LabProvision
-./update-dns-auto.sh firefly
+./update-dns-auto.sh myhost
 ```
 
 This creates:
 
-- `vault.example.com` → `firefly.example.com`
-- `hashivault.example.com` → `firefly.example.com`
+- `vault.example.com` → `myhost.example.com`
+- `hashivault.example.com` → `myhost.example.com`
 
 2. Access via HTTPS:
    - `https://vault.example.com:8080` (primary)
@@ -593,22 +593,22 @@ Vault data is permanently sealed. You must:
 Deploy to remote hosts using specific inventory:
 
 ```bash
-# Add to inventory/podma.yml with unique service name
+# Add to inventory/myhost2.yml with unique service name
 hashivault_svc:
   hosts:
-    podma:
-      hashivault_svc_name: "vault-podma"
+    myhost2:
+      hashivault_svc_name: "vault-myhost2"
   vars:
     vault_api_port: 8200
     vault_cluster_port: 8201
 
 # Deploy
-./svc-manage.sh -h podma -i inventory/podma.yml hashivault prepare
-./svc-manage.sh -h podma -i inventory/podma.yml hashivault deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml hashivault prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml hashivault deploy
 
 # Initialize on remote host
-./svc-manage.sh -h podma -i inventory/podma.yml hashivault initialize
-./svc-manage.sh -h podma -i inventory/podma.yml hashivault configure
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml hashivault initialize
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml hashivault configure
 ```
 
 **Note**: Unseal keys are stored on the remote host at `~/.secrets/vault-secrets/vault-keys.json`

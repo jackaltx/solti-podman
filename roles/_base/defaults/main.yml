@@ -1,6 +1,6 @@
 ---
 # User context for rootless containers
-# ansible_user comes from inventory (lavender, jackaltx, etc.)
+# ansible_user comes from inventory (e.g. your deploy user)
 # NOT affected by become escalation
 real_user: "{{ ansible_user }}"
 real_user_dir: "{{ ansible_facts.getent_passwd[ansible_user][4] if ansible_user in (ansible_facts.getent_passwd | default({})) else '/home/' + ansible_user }}"  # target-side home (getent), never controller-side ~ expansion
