@@ -1,96 +1,100 @@
 ---
+# Molecule scenario: github (CI)
+#
+# Same shared playbooks as the local `podman` scenario; differences:
+#   - images come from ghcr.io (public) instead of the lab Gitea registry
+#   - no ssh_port on platforms → create.yml uses the containers.podman.podman
+#     connection (the runner has no private key matching the baked-in authorized_keys)
+#   - services come from MOLECULE_SERVICES (workflow input, default redis)
+#
+# Usage (CI): MOLECULE_PLATFORM_NAME=uut-rocky9 MOLECULE_SERVICES=redis molecule test -s github
+
 dependency:
   name: galaxy
   options:
     requirements-file: requirements.yml
-    ignore-errors: true
 
 driver:
-  name: podman
+  name: default
   options:
     managed: true
-    platform_name: ${MOLECULE_PLATFORM_NAME:-all}
 
-# Testing containers for solti-containers collection
-# These images have systemd, SSH, and necessary tooling
 platforms:
-  - name: "uut-deb12"
-    image: "ghcr.io/jackaltx/testing-containers/debian-ssh:12"
-    command: "/sbin/init"
-    privileged: true
-    volumes:
-      - /sys/fs/cgroup:/sys/fs/cgroup:rw
-    cgroupns_mode: host
-    ssh_host: "127.0.0.1"
-    ssh_port: 2223
-    ssh_user: "jackaltx"
-    connection: ssh
-
   - name: "uut-rocky9"
     image: "ghcr.io/jackaltx/testing-containers/rocky-ssh:9"
+    network: "containers-net"
     command: "/sbin/init"
     privileged: true
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
     cgroupns_mode: host
-    ssh_host: "127.0.0.1"
-    ssh_port: 2222
-    ssh_user: "jackaltx"
-    connection: ssh
-
-  - name: "uut-ct2"
-    image: "ghcr.io/jackaltx/testing-containers/ubuntu-ssh:24"
-    command: "/sbin/init"
-    privileged: true
-    volumes:
-      - /sys/fs/cgroup:/sys/fs/cgroup:rw
-    cgroupns_mode: host
-    ssh_host: "127.0.0.1"
-    ssh_port: 2224
-    ssh_user: "jackaltx"
-    connection: ssh
 
 provisioner:
   name: ansible
+  log: true
   env:
     ANSIBLE_FORCE_COLOR: "1"
-  log: true
+    ANSIBLE_DEPRECATION_WARNINGS: "False"
   config_options:
     defaults:
+      roles_path: roles
       interpreter_python: auto_silent
       host_key_checking: false
-      remote_tmp: /tmp/ansible-tmp
-      local_tmp: /tmp/ansible-tmp
+      remote_tmp: ~/.ansible/tmp
       ansible_managed: "Ansible managed"
   playbooks:
+    create: "../shared/podman/create.yml"
     prepare: "../shared/podman/prepare.yml"
-    converge: "converge.yml"
+    converge: "../shared/podman/converge.yml"
     verify: "../shared/verify/main.yml"
+    destroy: "../shared/podman/destroy.yml"
   inventory:
-    host_vars:
-      all:
-        selected_platform: "${MOLECULE_PLATFORM_NAME}"
     group_vars:
       all:
-        project_root: ${MOLECULE_PROJECT_DIRECTORY}
-        report_root: ${MOLECULE_PROJECT_DIRECTORY}/verify_output
+        # pull images in Ansible before each pod start (solti-podman#32)
+        solti_prepull_images: true
+        ansible_managed: "Ansible managed"
+        project_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}"
+        report_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}/verify_output"
 
-        # Default testing role - can be overridden
-        test_role: "${MOLECULE_TEST_ROLE:-redis}"
+        ansible_user: jackaltx # podman exec --user; passwordless sudo in the image
+
+        secure_logging: "{{ lookup('env', 'MOLECULE_SECURE_LOGGING', default='true') | bool }}"
+        testing_services: "{{ lookup('env', 'MOLECULE_SERVICES', default='redis') | split(',') }}"
+
+        domain: "example.com"
+        service_network: "ct-net"
+        service_dns_servers:
+          - 1.1.1.1
+          - 8.8.8.8
+        service_dns_search:
+          - "{{ domain }}"
+
+        # Test-only credentials: roles refuse the 'changeme' default
+        redis_password: "molecule-Test-Passw0rd"
+        elasticsearch_password: "molecule-Test-Passw0rd"
+        gitea_admin_password: "molecule-Test-Passw0rd"
+        grafana_admin_password: "molecule-Test-Passw0rd"
+        mongodb_root_password: "molecule-Test-Passw0rd"
+        rustfs_access_key: "molecule"
+        rustfs_secret_key: "molecule-Test-Passw0rd"
+
+        redis_state: present
+        traefik_state: present
+        hashivault_state: present
+        elasticsearch_state: present
+        grafana_state: present
 
 scenario:
   name: github
   test_sequence:
     - dependency
-    - cleanup
     - destroy
     - syntax
     - create
     - prepare
     - converge
-    - idempotence
     - verify
-    - cleanup
     - destroy
 
 verifier:

@@ -7,7 +7,7 @@
 #
 
 - name: Verify prerequisite variables
-  assert:
+  ansible.builtin.assert:
     that:
       - influxdb3_data_dir is defined
       - influxdb3_port is defined
@@ -20,7 +20,7 @@
   become: false
   ansible.builtin.template:
     src: influxdb3.env.j2
-    dest: "{{influxdb3_data_dir}}/config/influxdb3.env"
+    dest: "{{ influxdb3_data_dir }}/config/influxdb3.env"
     mode: "0644"
 
 # .......................................................................
@@ -32,12 +32,12 @@
       when: ansible_facts['os_family'] == "RedHat" and ansible_facts['selinux']['status'] == "enabled"
       block:
         - name: Set SELinux context for InfluxDB3 directories
-          ansible.builtin.sefcontext:
-            target: "{{influxdb3_data_dir}}(/.*)?"
+          community.general.sefcontext:
+            target: "{{ influxdb3_data_dir }}(/.*)?"
             setype: container_file_t
             state: present
 
         - name: Apply SELinux context
-          ansible.builtin.command: restorecon -R -v "{{influxdb3_data_dir}}"
+          ansible.builtin.command: restorecon -R -v "{{ influxdb3_data_dir }}"
           register: restorecon_result
           changed_when: restorecon_result.rc == 0

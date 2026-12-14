@@ -5,7 +5,7 @@
 ### 1. Prepare (One-time Setup)
 
 ```bash
-./manage-svc.sh obsidian prepare
+./svc-manage.sh obsidian prepare
 ```
 
 **Expected Results:**
@@ -16,7 +16,7 @@
 ### 2. Deploy Service
 
 ```bash
-./manage-svc.sh obsidian deploy
+./svc-manage.sh obsidian deploy
 ```
 
 **Expected Results:**
@@ -30,7 +30,7 @@
 
 ```bash
 # Automated verification
-./svc-exec.sh obsidian verify
+./svc-manage.sh obsidian verify
 
 # Manual checks
 systemctl --user status obsidian-pod
@@ -84,7 +84,7 @@ podman logs -f obsidian-svc
 
 ```bash
 # Preserve data
-./manage-svc.sh obsidian remove
+./svc-manage.sh obsidian remove
 
 # Verify removal
 systemctl --user status obsidian-pod  # Should fail
@@ -98,7 +98,7 @@ ls -la ~/obsidian-data/                # Should still exist
 
 ```bash
 # Remove data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh obsidian remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh obsidian remove
 
 # Verify complete removal
 ls ~/obsidian-data/                    # Should not exist
@@ -128,25 +128,25 @@ obsidian_https_port: 3003
 obsidian_tz: "America/New_York"
 
 # Redeploy
-./manage-svc.sh obsidian remove
-./manage-svc.sh obsidian deploy
+./svc-manage.sh obsidian remove
+./svc-manage.sh obsidian deploy
 ```
 
 ### Scenario 3: Remote Host Deployment
 
 ```bash
-# Add to inventory/podma.yml
+# Add to inventory/myhost2.yml
 obsidian_svc:
   hosts:
-    podma:
-      obsidian_svc_name: "obsidian-podma"
+    myhost2:
+      obsidian_svc_name: "obsidian-myhost2"
   vars:
     obsidian_port: 3000
     obsidian_https_port: 3001
 
 # Deploy
-./manage-svc.sh -h podma -i inventory/podma.yml obsidian prepare
-./manage-svc.sh -h podma -i inventory/podma.yml obsidian deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml obsidian prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml obsidian deploy
 ```
 
 ### Scenario 4: Traefik Integration
@@ -157,10 +157,10 @@ obsidian_enable_traefik: true
 
 # Update DNS
 source ~/.secrets/LabProvision
-./update-dns-auto.sh firefly
+./update-dns-auto.sh myhost
 
 # Access via HTTPS
-curl -I https://obsidian.a0a0.org:8080
+curl -I https://obsidian.example.com:8080
 ```
 
 ## Verification Checklist
@@ -255,17 +255,17 @@ Before releasing updates, run complete test suite:
 
 ```bash
 # Full lifecycle test
-./manage-svc.sh obsidian prepare
-./manage-svc.sh obsidian deploy
-./svc-exec.sh obsidian verify
-./manage-svc.sh obsidian remove
+./svc-manage.sh obsidian prepare
+./svc-manage.sh obsidian deploy
+./svc-manage.sh obsidian verify
+./svc-manage.sh obsidian remove
 
 # With data preservation
-./manage-svc.sh obsidian deploy
+./svc-manage.sh obsidian deploy
 echo "Test" > ~/obsidian-data/vaults/persist-test.md
-./manage-svc.sh obsidian remove
+./svc-manage.sh obsidian remove
 ls ~/obsidian-data/vaults/persist-test.md  # Should exist
-DELETE_DATA=true ./manage-svc.sh obsidian remove
+DELETE_DATA=true ./svc-manage.sh obsidian remove
 ls ~/obsidian-data/vaults/persist-test.md  # Should NOT exist
 ```
 
@@ -275,14 +275,14 @@ Test with other services:
 
 ```bash
 # Deploy with Traefik
-./manage-svc.sh traefik deploy
-./manage-svc.sh obsidian deploy
+./svc-manage.sh traefik deploy
+./svc-manage.sh obsidian deploy
 
 # Verify Traefik routing
-curl -I https://obsidian.a0a0.org:8080
+curl -I https://obsidian.example.com:8080
 
 # Deploy with HashiVault (future credential integration)
-./manage-svc.sh hashivault deploy
+./svc-manage.sh hashivault deploy
 # (credential integration not yet implemented)
 ```
 

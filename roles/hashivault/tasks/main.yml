@@ -8,7 +8,7 @@
 
 - name: Validate state parameter
   ansible.builtin.fail:
-    msg: "hashivault_state must be one of: prepare, present, absent. Current value: {{hashivault_state}}"
+    msg: "hashivault_state must be one of: prepare, present, absent. Current value: {{ hashivault_state }}"
   when: hashivault_state not in ['prepare', 'present', 'absent']
 
   # =======================================================================
@@ -20,15 +20,15 @@
   block:
     - name: Check if already prepared
       ansible.builtin.stat:
-        path: "{{vault_data_dir}}"
+        path: "{{ vault_data_dir }}"
       register: data_dir_check
 
     - name: Fail if already prepared
       ansible.builtin.fail:
-        msg: "hashivault appears to be already prepared. Directory {{vault_data_dir}} exists."
+        msg: "hashivault appears to be already prepared. Directory {{ vault_data_dir }} exists."
       when: data_dir_check.stat.exists
 
-      # ............................................................
+    # ............................................................
     - name: Base prepare
       ansible.builtin.include_tasks:
         file: ../_base/tasks/prepare.yml
@@ -42,7 +42,7 @@
   block:
     - name: Verify required directories exist
       ansible.builtin.stat:
-        path: "{{vault_data_dir}}/{{service_properties.config_dir}}"
+        path: "{{ vault_data_dir }}/{{ service_properties.config_dir }}"
       register: config_dir_check
       failed_when: not config_dir_check.stat.exists
       changed_when: false
@@ -77,9 +77,9 @@
       vars:
         service_state: absent
 
-        # =======================================================================
-        # MATRIX EVENT
-        # =======================================================================
-- name: send matrix event
+# =======================================================================
+# MATRIX EVENT
+# =======================================================================
+- name: Send matrix event
   ansible.builtin.include_tasks:
     file: "../_base/tasks/matrix_event.yml"

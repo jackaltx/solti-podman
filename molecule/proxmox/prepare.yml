@@ -8,6 +8,11 @@
   become: true
 
   tasks:
+    - name: Look up service user on the target (sets real_user_dir/real_user_uid)
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ ansible_user }}"
+
     - name: Set absent state with data deletion for each service
       ansible.builtin.set_fact:
         "{{ item }}_state": "absent"

@@ -1,0 +1,106 @@
+---
+# Molecule scenario: proxmox-clone — a fresh Rocky 9 or 10 VM per run (CLONE_DISTRO), destroyed afterwards.
+#
+# create   clone the latest rocky9|rocky10 template on the Proxmox node (solti-platforms
+#          clone_latest_template, linked clone), qm start, wait for SSH
+# prepare  wait for cloud-init, then playbooks/prepare-podman-host.yml (podman,
+#          container-selinux, linger, user podman.socket) — the same prep a real host gets
+# converge shared podman converge: prepare then present for each selected role
+# verify   shared verify (molecule/vars/services.yml order: hashivault init/unseal, …)
+# destroy  qm stop + destroy --purge
+#
+# "On-machine use" profile: services bind to 127.0.0.1 and are reached locally.
+# traefik (needs public DNS + Linode + ACME) and dns_manager are not tested here —
+# use the podma scenario (molecule/proxmox) for those.
+#
+# Usage:  ./run-proxmox-tests.sh                  (clone target is the default)
+#         ./run-proxmox-tests.sh -n <slot> -d rocky10 -s redis,hashivault
+#
+# Where and how big: a "slot" (node, VMID, IP, memory, cores, disk) from CLONE_SLOTS_FILE,
+# chosen by CLONE_SLOT (default: the file's clone_default_slot). Sizes and topology live
+# in that file, not here — see clone-slots.example.yml; the real one is private.
+
+dependency:
+  name: galaxy
+  options:
+    requirements-file: requirements.yml
+    ignore-errors: true
+
+driver:
+  name: default
+
+platforms:
+  - name: uut-clone
+
+provisioner:
+  name: ansible
+  log: true
+  env:
+    ANSIBLE_SSH_ARGS: "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+    ANSIBLE_DEPRECATION_WARNINGS: "False"
+  config_options:
+    defaults:
+      roles_path: roles
+      interpreter_python: auto_silent
+      host_key_checking: false
+      ansible_managed: "Ansible managed"
+  playbooks:
+    create: create.yml
+    prepare: prepare.yml
+    converge: "../shared/podman/converge.yml"
+    verify: "../shared/verify/main.yml"
+    destroy: destroy.yml
+  inventory:
+    group_vars:
+      all:
+        # pull images in Ansible before each pod start (solti-podman#32)
+        solti_prepull_images: true
+        # clone slot: where the clone runs and how big it is (create/destroy/inventory)
+        clone_slots_file: "{{ lookup('env', 'CLONE_SLOTS_FILE', default=project_root ~ '/molecule/proxmox-clone/clone-slots.example.yml') }}"
+        clone_slots_data: "{{ lookup('file', clone_slots_file) | from_yaml }}"
+        clone_slot_name: "{{ lookup('env', 'CLONE_SLOT', default='') or clone_slots_data.clone_default_slot }}"
+        clone_slot: "{{ clone_slots_data.clone_slots[clone_slot_name] }}"
+        proxmox_node: "{{ clone_slot.node }}"
+        clone_vmid: "{{ clone_slot.vmid }}"
+        clone_ip: "{{ clone_slot.ip }}"
+        clone_gateway: "{{ clone_slot.gateway }}"
+        clone_template_distribution: "{{ lookup('env', 'CLONE_DISTRO', default='rocky9') }}"
+
+        project_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}"
+        report_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}/verify_output"
+        secure_logging: "{{ lookup('env', 'MOLECULE_SECURE_LOGGING', default='true') | bool }}"
+        testing_services: "{{ lookup('env', 'MOLECULE_SERVICES', default='redis') | split(',') }}"
+        domain: "{{ lookup('env', 'LAB_TLD', default='example.com') }}"
+
+        service_network: "ct-net"
+        service_dns_servers: ["1.1.1.1", "8.8.8.8"]
+        service_dns_search: ["{{ domain }}"]
+
+        # Test-only credentials: roles refuse the 'changeme' defaults
+        redis_password: "molecule-Test-Passw0rd"
+        elasticsearch_password: "molecule-Test-Passw0rd"
+        gitea_admin_password: "molecule-Test-Passw0rd"
+        grafana_admin_password: "molecule-Test-Passw0rd"
+        mongodb_root_password: "molecule-Test-Passw0rd"
+        rustfs_access_key: "molecule"
+        rustfs_secret_key: "molecule-Test-Passw0rd"
+
+    host_vars:
+      uut-clone:
+        ansible_host: "{{ clone_ip }}"
+        ansible_connection: ssh
+        ansible_user: "{{ lookup('env', 'USER') }}"
+        ansible_ssh_private_key_file: "~/.ssh/id_ed25519"
+
+scenario:
+  name: proxmox-clone
+  test_sequence:
+    - destroy
+    - create
+    - prepare
+    - converge
+    - verify
+    - destroy
+
+verifier:
+  name: ansible

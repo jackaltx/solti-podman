@@ -2,8 +2,9 @@
 # Installation state
 # User detection (immune to become)
 real_user: "{{ ansible_user }}"
-real_user_dir: "{{ ('~' + ansible_user) | expanduser }}"
-real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_facts.getent_passwd is defined else lookup('pipe', 'id -u ' + ansible_user) }}"
+real_user_dir: "{{ ansible_facts.getent_passwd[ansible_user][4] if ansible_user in (ansible_facts.getent_passwd | default({})) else '/home/' + ansible_user }}"  # target-side home (getent), never controller-side ~ expansion
+real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_user in (ansible_facts.getent_passwd | default({})) else lookup('pipe', 'id -u ' + ansible_user)
+  }}"
 
 grafana_state: present
 grafana_force_reload: false
@@ -17,7 +18,7 @@ grafana_data_dir: "{{ real_user_dir }}/grafana-data"
 # Grafana settings
 grafana_port: 3000
 grafana_svc_name: "grafana"  # Service name (hostname part only)
-grafana_fqdn: "{{grafana_svc_name}}.{{domain}}"
+grafana_fqdn: "{{ grafana_svc_name }}.{{ domain }}"
 grafana_external_port: 8080  # Port users access through Traefik (or 443 for standard HTTPS)
 
 # Traefik integration
@@ -25,8 +26,8 @@ grafana_enable_traefik: true
 
 # Security settings
 grafana_admin_user: "admin"
-grafana_admin_password: "{{lookup('env', 'GRAFANA_ADMIN_PASSWORD') | default('changeme')}}"
-grafana_secret_key: "{{lookup('password', '/dev/null length=20 chars=ascii_letters,digits')}}"
+grafana_admin_password: "{{ lookup('env', 'GRAFANA_ADMIN_PASSWORD') | default('changeme', true) }}"
+grafana_secret_key: "{{ lookup('password', '/dev/null length=20 chars=ascii_letters,digits') }}"
 
 # Backup settings
 grafana_backup_dir: "{{ real_user_dir }}/grafana-backups"
@@ -56,7 +57,7 @@ grafana_analytics_reporting_enabled: false
 grafana_check_for_updates: false
 
 # =======================================================================
-service_network: "example-net"
+service_network: "ct-net"
 service_dns_servers:
   - "1.1.1.1"
   - "8.8.8.8"
@@ -70,18 +71,18 @@ service_properties:
   quadlets:
     - "grafana-svc.container"
     - "grafana.pod"
-  data_dir: "{{grafana_data_dir}}"
+  data_dir: "{{ grafana_data_dir }}"
   config_dir: "config"
-  delete_data: "{{lookup('env', 'DELETE_DATA') | default(false) | bool}}"
-  delete_images: "{{lookup('env', 'DELETE_IMAGES') | default(false) | bool}}"
-  container_image: "{{grafana_image}}"
+  delete_data: "{{ grafana_delete_data | default(lookup('env', 'DELETE_DATA') | default(false, true)) | bool }}"  # inventory/playbook var, else DELETE_DATA env
+  delete_images: "{{ lookup('env', 'DELETE_IMAGES') | default(false) | bool }}"
+  container_image: "{{ grafana_image }}"
   dirs:
-    - {path: "", mode: "0755"}
-    - {path: "config", mode: "0755"}
-    - {path: "data", mode: "0755"}
-    - {path: "logs", mode: "0755"}
-    - {path: "plugins", mode: "0755"}
-    - {path: "provisioning", mode: "0755"}
-    - {path: "provisioning/dashboards", mode: "0755"}
-    - {path: "provisioning/datasources", mode: "0755"}
-    - {path: "provisioning/notifiers", mode: "0755"}
+    - { path: "", mode: "0755" }
+    - { path: "config", mode: "0755" }
+    - { path: "data", mode: "0755" }
+    - { path: "logs", mode: "0755" }
+    - { path: "plugins", mode: "0755" }
+    - { path: "provisioning", mode: "0755" }
+    - { path: "provisioning/dashboards", mode: "0755" }
+    - { path: "provisioning/datasources", mode: "0755" }
+    - { path: "provisioning/notifiers", mode: "0755" }

@@ -14,7 +14,7 @@ This role deploys:
 ### 1. Prepare (one-time setup)
 
 ```bash
-./manage-svc.sh mongodb prepare
+./svc-manage.sh mongodb prepare
 ```
 
 Creates directories and configures the system.
@@ -24,7 +24,7 @@ Creates directories and configures the system.
 ```bash
 export MONGODB_ROOT_USERNAME=admin
 export MONGODB_ROOT_PASSWORD=your-secure-password
-./manage-svc.sh mongodb deploy
+./svc-manage.sh mongodb deploy
 ```
 
 Deploys and starts MongoDB with Mongo Express GUI.
@@ -32,7 +32,7 @@ Deploys and starts MongoDB with Mongo Express GUI.
 ### 3. Verify
 
 ```bash
-./svc-exec.sh mongodb verify
+./svc-manage.sh mongodb verify
 ```
 
 Runs health checks and functional tests.
@@ -40,8 +40,8 @@ Runs health checks and functional tests.
 ### 4. Access
 
 - **MongoDB**: `mongodb://localhost:27017`
-- **Mongo Express**: `http://localhost:8081`
-- **With Traefik SSL**: `https://mongodb.a0a0.org:8080`
+- **Mongo Express**: `http://localhost:8082`
+- **With Traefik SSL**: `https://mongodb.example.com:8080`
 
 ## Configuration
 
@@ -58,7 +58,7 @@ export MONGODB_DATABASE=admin                   # Initial database (default: adm
 ```yaml
 mongodb_data_dir: "{{ lookup('env', 'HOME') }}/mongodb-data"
 mongodb_port: 27017
-mongodb_gui_port: 8081
+mongodb_gui_port: 8082
 mongodb_enable_gui: true
 mongodb_enable_traefik: false
 ```
@@ -95,10 +95,10 @@ podman logs mongodb-svc
 
 ```bash
 # Preserve data
-./manage-svc.sh mongodb remove
+./svc-manage.sh mongodb remove
 
 # Delete all data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh mongodb remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh mongodb remove
 ```
 
 ## Testing
@@ -137,10 +137,10 @@ db.users.find()
 
    ```bash
    source ~/.secrets/LabProvision
-   ./update-dns-auto.sh firefly
+   ./update-dns-auto.sh myhost
    ```
 
-3. Access: `https://mongodb.a0a0.org:8080`
+3. Access: `https://mongodb.example.com:8080`
 
 ## Troubleshooting
 
@@ -176,9 +176,9 @@ sudo firewall-cmd --list-ports
 ### Reset to clean state
 
 ```bash
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh mongodb remove
-./manage-svc.sh mongodb prepare
-MONGODB_ROOT_PASSWORD=newpass ./manage-svc.sh mongodb deploy
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh mongodb remove
+./svc-manage.sh mongodb prepare
+MONGODB_ROOT_PASSWORD=newpass ./svc-manage.sh mongodb deploy
 ```
 
 ## Security Notes

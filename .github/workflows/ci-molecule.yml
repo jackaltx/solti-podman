@@ -1,0 +1,127 @@
+---
+name: CI Molecule
+
+on:
+  push:
+    branches: [main, test]
+    paths:
+      - "roles/**"
+      - "molecule/**"
+      - ".github/**"
+  pull_request:
+    branches: [main, test]
+    paths:
+      - "roles/**"
+      - "molecule/**"
+  workflow_dispatch:
+    inputs:
+      test_role:
+        description: "Services to test, comma-separated (redis, traefik, ...)"
+        required: false
+        default: "redis"
+
+env:
+  DEBUG_MODE: none
+  MOLECULE_NO_LOG: false
+  PY_COLORS: 1
+  ANSIBLE_FORCE_COLOR: 1
+
+jobs:
+  molecule:
+    name: Molecule Test
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        platform: ["uut-rocky9"]
+      fail-fast: false
+      max-parallel: 3
+    env:
+      MOLECULE_PLATFORM_NAME: ${{ matrix.platform }}
+      MOLECULE_SERVICES: ${{ github.event.inputs.test_role || 'redis' }}
+      ANSIBLE_LOCALHOST_WARNING: false
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install \
+            ansible-core==2.18.1 \
+            molecule==24.12.0 \
+            molecule-plugins==23.5.3 \
+            ansible-lint==24.12.1 \
+            yamllint==1.35.1 \
+            podman \
+            jmespath \
+            molecule[podman]
+
+      - name: Install Podman
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman
+
+      - name: Podman Info
+        run: |
+          podman version
+          podman info
+
+      - name: Cache dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Pull container images
+        run: |
+          case ${{ matrix.platform }} in
+            uut-rocky9)
+              podman pull ghcr.io/jackaltx/testing-containers/rocky-ssh:9
+              ;;
+          esac
+
+      - name: Create verify_output and log directories
+        run: |
+          mkdir -p log
+          mkdir -p verify_output
+          chmod -R 755 verify_output
+
+      - name: Install Ansible collections
+        run: |
+          ansible-galaxy collection install community.general
+          ansible-galaxy collection install -r requirements.yml || echo "No requirements.yml found"
+          # Test-only: molecule prepare uses jackaltx.solti_ensemble.podman (not on Galaxy)
+          ansible-galaxy collection install git+https://github.com/jackaltx/solti-ensemble.git,main
+
+      - name: Run Molecule tests
+        run: molecule test -s github
+        env:
+          IN_GITHUB_CI: true
+          LOG_DURATION: "5m"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: containers-test-results-${{ matrix.platform }}
+          path: verify_output
+          retention-days: 5
+          if-no-files-found: warn
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: containers-logs-${{ matrix.platform }}
+          path: log
+          retention-days: 2
+          if-no-files-found: warn

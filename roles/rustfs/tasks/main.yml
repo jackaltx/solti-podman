@@ -1,0 +1,124 @@
+---
+#
+# rustfs role - supports prepare, present, and absent states
+# States:
+#   prepare: First-time setup of directories and system configuration
+#   present: Deploy rustfs (S3-compatible object storage)
+#   absent: Remove containers (optionally remove data)
+
+- name: Validate state parameter
+  ansible.builtin.fail:
+    msg: "rustfs_state must be one of: prepare, present, absent. Current value: {{ rustfs_state }}"
+  when: rustfs_state not in ['prepare', 'present', 'absent']
+
+# =======================================================================
+# PREPARATION (one-time setup)
+# =======================================================================
+
+- name: Prepare rustfs (one-time setup)
+  when: rustfs_state == 'prepare'
+  block:
+    - name: Check if already prepared
+      ansible.builtin.stat:
+        path: "{{ rustfs_data_dir }}"
+      register: data_dir_check
+
+    - name: Fail if already prepared
+      ansible.builtin.fail:
+        msg: "rustfs appears to be already prepared. Directory {{ rustfs_data_dir }} exists."
+      when: data_dir_check.stat.exists
+
+    # ............................................................
+    - name: Base prepare
+      ansible.builtin.include_tasks:
+        file: ../_base/tasks/prepare.yml
+
+    - name: Set deployment success
+      ansible.builtin.set_fact:
+        deployment_status: "success"
+
+  rescue:
+    - name: Capture prepare failure details
+      ansible.builtin.set_fact:
+        deployment_status: "failed"
+        deployment_error: "{{ ansible_failed_result.msg | default('Unknown error during prepare') }}"
+        deployment_task: "{{ ansible_failed_task.name | default('Unknown task') }}"
+        deployment_result: "{{ ansible_failed_result | default({}) }}"
+
+# =======================================================================
+# DEPLOYMENT
+# =======================================================================
+
+- name: Install rustfs
+  when: rustfs_state == 'present'
+  block:
+    - name: Check if directories exist
+      ansible.builtin.stat:
+        path: "{{ rustfs_data_dir }}/{{ service_properties.config_dir }}"
+      register: config_dir_check
+      changed_when: false
+
+    - name: Auto-prepare if directories don't exist (for molecule/testing)
+      ansible.builtin.include_tasks: prepare.yml
+      when: not config_dir_check.stat.exists
+
+    - name: Include prerequisites tasks
+      ansible.builtin.include_tasks: prerequisites.yml
+
+    - name: Ensure network setup
+      ansible.builtin.include_tasks:
+        file: "../_base/tasks/networks.yml"
+
+    - name: Include container tasks
+      ansible.builtin.include_tasks: quadlet_rootless.yml
+
+    - name: Set deployment success
+      ansible.builtin.set_fact:
+        deployment_status: "success"
+
+  rescue:
+    - name: Capture deployment failure details
+      ansible.builtin.set_fact:
+        deployment_status: "failed"
+        deployment_error: "{{ ansible_failed_result.msg | default('Unknown error during deployment') }}"
+        deployment_task: "{{ ansible_failed_task.name | default('Unknown task') }}"
+        deployment_result: "{{ ansible_failed_result | default({}) }}"
+
+# =======================================================================
+# CLEANUP
+# =======================================================================
+
+- name: Remove rustfs
+  when: rustfs_state == 'absent'
+  block:
+    # ...............................................................................
+    - name: Include cleanup tasks
+      ansible.builtin.include_tasks:
+        file: "../_base/tasks/cleanup.yml"
+      vars:
+        service_state: absent
+
+    - name: Set deployment success
+      ansible.builtin.set_fact:
+        deployment_status: "success"
+
+  rescue:
+    - name: Capture cleanup failure details
+      ansible.builtin.set_fact:
+        deployment_status: "failed"
+        deployment_error: "{{ ansible_failed_result.msg | default('Unknown error during cleanup') }}"
+        deployment_task: "{{ ansible_failed_task.name | default('Unknown task') }}"
+        deployment_result: "{{ ansible_failed_result | default({}) }}"
+
+# =======================================================================
+# MATRIX EVENT
+# =======================================================================
+- name: Send matrix event
+  ansible.builtin.include_tasks:
+    file: "../_base/tasks/matrix_event.yml"
+
+# rescue blocks above record the failure for the matrix event; re-raise it so the play fails
+- name: Fail if the requested state did not complete
+  ansible.builtin.fail:
+    msg: "{{ deployment_task | default('?') }}: {{ deployment_error | default('unknown error') }}"
+  when: deployment_status | default('success') == 'failed'

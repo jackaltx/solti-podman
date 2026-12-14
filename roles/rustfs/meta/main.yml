@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: rustfs
+  namespace: jackaltx
+  author: jackaltx
+  description: Deploy rustfs (S3-compatible object storage) as a rootless Podman Quadlet
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: EL
+      versions: ["9", "10"]
+dependencies: []

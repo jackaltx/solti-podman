@@ -6,14 +6,14 @@
 #
 - name: Create service pod Quadlet
   containers.podman.podman_pod:
-    name: "{{service_properties.root}}"
+    name: "{{ service_properties.root }}"
     state: quadlet
-    dns: "{{service_dns_servers}}"
-    dns_search: "{{service_dns_search}}"
-    network: "{{service_network}}"
-    quadlet_dir: "{{service_quadlet_dir}}"
-    ports: "{{service_pod.ports}}"
-    quadlet_options: "{{service_pod.quadlet_options | default([])}}"
+    dns: "{{ service_dns_servers }}"
+    dns_search: "{{ service_dns_search }}"
+    network: "{{ service_network }}"
+    quadlet_dir: "{{ service_quadlet_dir }}"
+    ports: "{{ service_pod.ports }}"
+    quadlet_options: "{{ service_pod.quadlet_options | default([]) }}"
 #
 #
 # SMELL this feels wrong

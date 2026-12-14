@@ -5,23 +5,23 @@
 # .........................................................................
 # First check if Vault is already unsealed
 - name: Check Vault status
-  command: podman exec vault-svc vault status -format=json
+  ansible.builtin.command: podman exec vault-svc vault status -format=json
   register: vault_status
   failed_when: false
   changed_when: false
   no_log: true
 
 - name: Parse vault status
-  set_fact:
-    vault_sealed: "{{(vault_status.stdout | from_json).sealed | default(true)}}"
-    vault_initialized: "{{(vault_status.stdout | from_json).initialized | default(false)}}"
+  ansible.builtin.set_fact:
+    vault_sealed: "{{ (vault_status.stdout | from_json).sealed | default(true) }}"
+    vault_initialized: "{{ (vault_status.stdout | from_json).initialized | default(false) }}"
   when: vault_status.rc == 0
 
 - name: Display current Vault status
-  debug:
+  ansible.builtin.debug:
     msg:
-      - "Vault initialized: {{vault_initialized | default(false)}}"
-      - "Vault sealed: {{vault_sealed | default(true)}}"
+      - "Vault initialized: {{ vault_initialized | default(false) }}"
+      - "Vault sealed: {{ vault_sealed | default(true) }}"
 
 # .........................................................................
 # Only proceed with unsealing if Vault is sealed
@@ -30,43 +30,45 @@
   block:
     # Check if keys file exists
     - name: Check if keys file exists
-      stat:
-        path: "{{vault_keys_file | default( lookup('env', 'HOME') + '/.secrets/vault-secrets/vault-keys.json')}}"
+      ansible.builtin.stat:
+        path: "{{ vault_keys_file | default(lookup('env', 'HOME') + '/.secrets/vault-secrets/vault-keys.json') }}"
       register: keys_file_stat
 
     - name: Fail if keys file doesn't exist
-      fail:
-        msg: "Vault keys file not found. Please check if the file exists at {{vault_keys_file | default( lookup('env', 'HOME') + '/.secrets/vault-secrets/vault-keys.json')}}"
+      ansible.builtin.fail:
+        msg: "Vault keys file not found. Please check if the file exists at {{ vault_keys_file | default(lookup('env', 'HOME') + '/.secrets/vault-secrets/vault-keys.json')
+          }}"
       when: not keys_file_stat.stat.exists
 
     # .........................................................................
     # Load the unseal keys
     - name: Load unseal keys from file
-      slurp:
-        src: "{{vault_keys_file | default( lookup('env', 'HOME') + '/.secrets/vault-secrets/vault-keys.json')}}"
+      ansible.builtin.slurp:
+        src: "{{ vault_keys_file | default(lookup('env', 'HOME') + '/.secrets/vault-secrets/vault-keys.json') }}"
       register: encoded_keys
 
     - name: Parse unseal keys
-      set_fact:
-        vault_unseal_keys: "{{(encoded_keys.content | b64decode | from_json).unseal_keys_b64}}"
-        vault_root_token: "{{(encoded_keys.content | b64decode | from_json).root_token}}"
+      ansible.builtin.set_fact:
+        vault_unseal_keys: "{{ (encoded_keys.content | b64decode | from_json).unseal_keys_b64 }}"
+        vault_root_token: "{{ (encoded_keys.content | b64decode | from_json).root_token }}"
       no_log: true
 
     # .........................................................................
     # Apply unseal keys up to the threshold
     - name: Apply unseal keys (up to threshold)
-      command: "podman exec vault-svc vault operator unseal {{item}}"
-      loop: "{{vault_unseal_keys[:vault_key_threshold | default(3)]}}"
+      ansible.builtin.command: "podman exec vault-svc vault operator unseal {{ item }}"
+      loop: "{{ vault_unseal_keys[:vault_key_threshold | default(3)] }}"  # noqa: jinja[spacing] (slice syntax)
       register: unseal_result
+      changed_when: true
       no_log: true
 
     # .........................................................................
     # Verify unsealed status
     - name: Verify unsealed status
-      command: podman exec vault-svc vault status -format=json
+      ansible.builtin.command: podman exec vault-svc vault status -format=json
       register: final_status
       changed_when: false
 
     - name: Show final Vault status
-      debug:
-        msg: "Vault is now unsealed: {{not ((final_status.stdout | from_json).sealed)}}"
+      ansible.builtin.debug:
+        msg: "Vault is now unsealed: {{ not ((final_status.stdout | from_json).sealed) }}"

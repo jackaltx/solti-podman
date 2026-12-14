@@ -15,8 +15,11 @@ warn_list:
 
 # Skip rules that conflict with project patterns
 skip_list:
-  - galaxy[tags]            # Not publishing to Galaxy yet
-  - galaxy[no-changelog]    # Not publishing to Galaxy yet
+  - galaxy[tags]            # tags live in galaxy.yml; role-level tags not required
+  - galaxy[no-changelog]    # CHANGELOG.md is kept by hand (no antsibull changelogs/)
+  # Shared cross-role vars are the _base inheritance pattern (service_properties,
+  # real_user, service_network, domain, ...). A role prefix would break the pattern.
+  - var-naming[no-role-prefix]
 
 # Enforce important rules (will fail CI)
 # - no-changed-when        # Commands must have changed_when
@@ -30,6 +33,7 @@ exclude_paths:
   - .github/
   - node_modules/
   - tmp/
+  - molecule/               # test scaffolding (role paths, nested-container hacks)
   - delete-me-inventory.yml
   - inventory/original-inventory-deprecated.yml
 

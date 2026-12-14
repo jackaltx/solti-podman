@@ -5,56 +5,60 @@
 # ..............................................
 # Load the root token
 - name: Check if keys file exists
-  stat:
-    path: "{{vault_keys_file}}"
+  ansible.builtin.stat:
+    path: "{{ vault_keys_file }}"
   register: keys_file_stat
 
 - name: Fail if keys file doesn't exist
-  fail:
+  ansible.builtin.fail:
     msg: "Vault keys file not found. Please run the initialization playbook first."
   when: not keys_file_stat.stat.exists
 
 - name: Load Vault root token
   block:
     - name: Read keys file
-      slurp:
-        src: "{{vault_keys_file}}"
+      ansible.builtin.slurp:
+        src: "{{ vault_keys_file }}"
       register: encoded_keys
 
     - name: Extract root token
-      set_fact:
-        vault_token: "{{(encoded_keys['content'] | b64decode | from_json).root_token}}"
+      ansible.builtin.set_fact:
+        vault_token: "{{ (encoded_keys['content'] | b64decode | from_json).root_token }}"
       no_log: true
 
 # ..............................................
 # Determine the correct container name
 - name: Check container name
-  command: podman ps --format {% raw %}"{{.Names}}"{% endraw %} --filter "pod=vault"
+  ansible.builtin.command: podman ps --format {% raw %}"{{.Names}}"{% endraw %} --filter "pod=vault"
   register: container_list
   changed_when: false
 
 - name: Set container name fact
-  set_fact:
-    vault_container_name: "{{'vault-svc' if 'vault-svc' in container_list.stdout else 'vault-server' if 'vault-server' in container_list.stdout else 'vault'}}"
+  ansible.builtin.set_fact:
+    vault_container_name: "{{ 'vault-svc' if 'vault-svc' in container_list.stdout else 'vault-server' if 'vault-server' in container_list.stdout else 'vault' }}"
 
 - name: Debug container name
-  debug:
-    msg: "Using vault container name: {{vault_container_name}}"
+  ansible.builtin.debug:
+    msg: "Using vault container name: {{ vault_container_name }}"
 
 # ..............................................
 # Create policies - using shell module with echo to properly pass the policy content
 - name: Create Vault policies
-  shell: |
-    echo '{{item.rules}}' | podman exec -i -e VAULT_TOKEN={{vault_token}} {{vault_container_name}} vault policy write {{item.name}} -
-  loop: "{{vault_policies}}"
+  ansible.builtin.shell: |
+    set -o pipefail
+    echo '{{ item.rules }}' | podman exec -i -e VAULT_TOKEN={{ vault_token }} {{ vault_container_name }} vault policy write {{ item.name }} -
+  loop: "{{ vault_policies }}"
+  args:
+    executable: /bin/bash
   register: policy_result
   changed_when: policy_result.rc == 0
 
-# ..............................................
-# Enable userpass auth if requested
+  # ..............................................
+  # Enable userpass auth if requested
+  no_log: "{{ hashivault_no_log }}"
 - name: Enable userpass authentication
-  command: >
-    podman exec -e VAULT_TOKEN={{vault_token}} vault-svc
+  ansible.builtin.command: >
+    podman exec -e VAULT_TOKEN={{ vault_token }} vault-svc
     vault auth enable userpass
   register: userpass_result
   failed_when:
@@ -65,13 +69,14 @@
     - userpass_result.stderr is not search('path is already in use')
   when: vault_enable_userpass
 
-# ..............................................
-# Create admin user
+  # ..............................................
+  # Create admin user
+  no_log: "{{ hashivault_no_log }}"
 - name: Create admin user
-  command: >
-    podman exec -e VAULT_TOKEN={{vault_token}} vault-svc
-    vault write auth/userpass/users/{{vault_admin_username}}
-    password={{vault_admin_password}}
+  ansible.builtin.command: >
+    podman exec -e VAULT_TOKEN={{ vault_token }} vault-svc
+    vault write auth/userpass/users/{{ vault_admin_username }}
+    password={{ vault_admin_password }}
     policies=admin
   register: admin_user_result
   changed_when: admin_user_result.rc == 0
@@ -81,8 +86,8 @@
 # ..............................................
 # Enable AppRole auth if requested
 - name: Enable AppRole authentication
-  command: >
-    podman exec -e VAULT_TOKEN={{vault_token}} vault-svc
+  ansible.builtin.command: >
+    podman exec -e VAULT_TOKEN={{ vault_token }} vault-svc
     vault auth enable approle
   register: approle_result
   failed_when:
@@ -93,11 +98,12 @@
     - approle_result.stderr is not search('path is already in use')
   when: vault_enable_approle
 
-# ..............................................
-# Enable secrets engines
+  # ..............................................
+  # Enable secrets engines
+  no_log: "{{ hashivault_no_log }}"
 - name: Enable KV secrets engine version 2
-  command: >
-    podman exec -e VAULT_TOKEN={{vault_token}} vault-svc
+  ansible.builtin.command: >
+    podman exec -e VAULT_TOKEN={{ vault_token }} vault-svc
     vault secrets enable -version=2 kv
   register: kv_result
   failed_when:
@@ -107,21 +113,22 @@
     - kv_result.rc == 0
     - kv_result.stderr is not search('path is already in use')
 
-# ..............................................
-# Save admin credentials to file
+  # ..............................................
+  # Save admin credentials to file
+  no_log: "{{ hashivault_no_log }}"
 - name: Save admin credentials to file
-  copy:
+  ansible.builtin.copy:
     content: |
       # HashiVault Admin Credentials
-      # Generated by Ansible on {{lookup('pipe', 'date -u +%Y-%m-%dT%H:%M:%SZ')}}
+      # Generated by Ansible on {{ lookup('pipe', 'date -u +%Y-%m-%dT%H:%M:%SZ') }}
 
-      URL: {{vault_addr}}
-      Username: {{vault_admin_username}}
-      Password: {{vault_admin_password}}
+      URL: {{ vault_addr }}
+      Username: {{ vault_admin_username }}
+      Password: {{ vault_admin_password }}
 
       # For API access, use the following token:
-      VAULT_TOKEN={{vault_token}}
-    dest: "{{vault_keys_dir}}/vault-admin-credentials.txt"
+      VAULT_TOKEN={{ vault_token }}
+    dest: "{{ vault_keys_dir }}/vault-admin-credentials.txt"
     mode: "0600"
   when: vault_enable_userpass
   no_log: true
@@ -129,26 +136,26 @@
 # ..............................................
 # Clean up temporary token file
 - name: Remove temporary token file
-  file:
+  ansible.builtin.file:
     path: "/tmp/vault_token"
     state: absent
 
 # ..............................................
 # Output next steps
 - name: Display admin credentials and next steps
-  debug:
+  ansible.builtin.debug:
     msg:
       - "=============================================================="
       - "HashiVault has been configured successfully!"
       - ""
-      - "Admin username: {{vault_admin_username}}"
-      - "Admin password: {{'[saved to file]'}}"
+      - "Admin username: {{ vault_admin_username }}"
+      - "Admin password: {{ '[saved to file]' }}"
       - ""
       - "These credentials have been saved to:"
-      - "{{vault_keys_dir}}/vault-admin-credentials.txt"
+      - "{{ vault_keys_dir }}/vault-admin-credentials.txt"
       - ""
       - "Next steps:"
-      - "1. Access the Vault UI at: {{vault_addr}}/ui"
+      - "1. Access the Vault UI at: {{ vault_addr }}/ui"
       - "2. Log in with the admin credentials"
       - "3. Create application-specific roles and policies"
       - "4. Store your sensitive secrets"

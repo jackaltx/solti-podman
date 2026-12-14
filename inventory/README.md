@@ -7,7 +7,7 @@ This directory contains baseline configurations for testing container services a
 These inventories provide **baseline service configurations** for the solti-podman collection. They are designed for:
 
 - **Development testing** - Validate service deployments on local machines (localhost.yml)
-- **Remote testing** - Test deployments on remote hosts (podma.yml)
+- **Remote testing** - Test deployments on remote hosts (myhost2.yml)
 - **CI/CD validation** - Automated testing in pipelines
 - **Example configurations** - Reference implementations for users deploying services
 
@@ -21,11 +21,10 @@ inventory/
 │   ├── all.yml                 # Global vars (domain, networking, test vars)
 │   ├── redis_svc.yml           # Redis-specific shared config
 │   ├── elasticsearch_svc.yml   # Elasticsearch-specific shared config
-│   ├── mattermost_svc.yml      # Mattermost-specific shared config
 │   └── ...                     # One file per service group
 │
-├── localhost.yml               # Local testing inventory (firefly host)
-├── podma.yml                   # Remote testing inventory (podma host)
+├── localhost.yml               # Local testing inventory (myhost host)
+├── myhost2.yml                   # Remote testing inventory (myhost2 host)
 └── README.md                   # This file
 ```
 
@@ -49,7 +48,7 @@ This allows:
 
 **Purpose**: Local development and testing on the control machine
 
-**Host**: `firefly` (localhost via local connection)
+**Host**: `myhost` (localhost via local connection)
 
 **Use cases**:
 - Local service development
@@ -58,14 +57,14 @@ This allows:
 
 **Example usage**:
 ```bash
-./manage-svc.sh -i inventory/localhost.yml redis deploy
+./svc-manage.sh -i inventory/localhost.yml redis deploy
 ```
 
-### podma.yml
+### myhost2.yml
 
 **Purpose**: Remote host testing in a clean environment
 
-**Host**: `podma` (remote SSH connection)
+**Host**: `myhost2` (remote SSH connection)
 
 **Use cases**:
 - Multi-host deployment validation
@@ -75,7 +74,7 @@ This allows:
 
 **Example usage**:
 ```bash
-./manage-svc.sh -h podma -i inventory/podma.yml redis deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml redis deploy
 ```
 
 ## Configuration Philosophy
@@ -107,7 +106,7 @@ redis_password: "{{ lookup('env', 'REDIS_PASSWORD', default='') }}"
 **Testing**: Set env vars before running playbooks:
 ```bash
 export REDIS_PASSWORD="test123"
-./manage-svc.sh redis deploy
+./svc-manage.sh redis deploy
 ```
 
 **Production**: Use .env files, vault, or orchestrator-specific secret injection
@@ -116,7 +115,7 @@ export REDIS_PASSWORD="test123"
 
 Only truly host-specific values remain in inventory files:
 
-- Hostnames (firefly vs podma)
+- Hostnames (myhost vs myhost2)
 - Service names (redis-ui vs redis-ui-test)
 - Port overrides (if different per host)
 
@@ -124,7 +123,7 @@ Example from `localhost.yml`:
 ```yaml
 redis_svc:
   hosts:
-    firefly:
+    myhost:
       redis_svc_name: "redis-ui"  # Host-specific service name
 ```
 
@@ -136,17 +135,17 @@ To add a new service to the testing inventories:
    - Add shared configuration (data paths, defaults, feature flags)
    - Reference env vars for secrets
 
-2. **Add to localhost.yml** and **podma.yml**:
+2. **Add to localhost.yml** and **myhost2.yml**:
    ```yaml
    <service>_svc:
      hosts:
-       firefly:  # or podma
+       myhost:  # or myhost2
          <service>_svc_name: "<service-name>"
    ```
 
 3. **Test variable precedence**:
    ```bash
-   ansible-inventory -i inventory/localhost.yml --host firefly | grep <service>
+   ansible-inventory -i inventory/localhost.yml --host myhost | grep <service>
    ```
 
 ## Testing
@@ -158,16 +157,16 @@ yamllint inventory/
 
 # Ansible inventory parsing
 ansible-inventory -i inventory/localhost.yml --list
-ansible-inventory -i inventory/podma.yml --list
+ansible-inventory -i inventory/myhost2.yml --list
 
 # Verify specific service vars
-ansible-inventory -i inventory/localhost.yml --host firefly | jq '.redis_password'
+ansible-inventory -i inventory/localhost.yml --host myhost | jq '.redis_password'
 ```
 
 Verify variable precedence:
 ```bash
 # Should show group_vars values merged with inventory overrides
-ansible-inventory -i inventory/localhost.yml --host firefly | jq '.redis_svc_name'
+ansible-inventory -i inventory/localhost.yml --host myhost | jq '.redis_svc_name'
 ```
 
 ## Galaxy Collection Compatibility

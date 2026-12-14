@@ -32,7 +32,7 @@ This role deploys:
 ### 1. Prepare (one-time setup)
 
 ```bash
-./manage-svc.sh traefik prepare
+./svc-manage.sh traefik prepare
 ```
 
 Creates directories, applies SELinux contexts, and configures the system.
@@ -46,7 +46,7 @@ export LINODE_TOKEN="your_linode_api_token"
 # Configure wildcard DNS to point to your host
 # *.yourdomain.com → 192.168.1.100
 
-./manage-svc.sh traefik deploy
+./svc-manage.sh traefik deploy
 ```
 
 Deploys Traefik with Let's Encrypt integration and service discovery.
@@ -55,13 +55,13 @@ Deploys Traefik with Let's Encrypt integration and service discovery.
 
 ```bash
 # Quick health check
-./svc-exec.sh traefik test
+./svc-manage.sh traefik test
 
 # Full verification with routing details
-./svc-exec.sh traefik verify
+./svc-manage.sh traefik verify
 
 # Diagnostic mode (detailed API inspection)
-./svc-exec.sh traefik verify1
+./svc-manage.sh traefik verify1
 ```
 
 Expected output from `test`:
@@ -184,10 +184,10 @@ podman logs --tail 50 traefik-svc
 
 ```bash
 # Preserve certificates and configuration
-./manage-svc.sh traefik remove
+./svc-manage.sh traefik remove
 
 # Delete all data including certificates
-TRAEFIK_DELETE_DATA=true ./manage-svc.sh traefik remove
+TRAEFIK_DELETE_DATA=true ./svc-manage.sh traefik remove
 ```
 
 **Warning**: Deleting ACME data requires re-requesting certificates from Let's Encrypt (subject to rate limits).
@@ -198,18 +198,18 @@ TRAEFIK_DELETE_DATA=true ./manage-svc.sh traefik remove
 
 Three verification levels are available:
 
-**Quick Test** (`./svc-exec.sh traefik test`):
+**Quick Test** (`./svc-manage.sh traefik test`):
 
 - Verifies API is responding
 - Shows dashboard URL and version
 
-**Standard Verification** (`./svc-exec.sh traefik verify`):
+**Standard Verification** (`./svc-manage.sh traefik verify`):
 
 - Shows routing table
 - Tests connectivity to configured services
 - Displays HTTP status codes
 
-**Diagnostic Mode** (`./svc-exec.sh traefik verify1`):
+**Diagnostic Mode** (`./svc-manage.sh traefik verify1`):
 
 - Detailed API structure inspection
 - Troubleshooting output for debugging
@@ -242,14 +242,14 @@ open http://localhost:9999
 
 ```bash
 # Check if new container image version is available
-./svc-exec.sh traefik check_upgrade
+./svc-manage.sh traefik check_upgrade
 ```
 
 **Output when updates available:**
 
 ```text
 TASK [traefik : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "traefik-svc:UPDATE AVAILABLE - Current: abc123 | Latest: def456"
 }
 ```
@@ -258,7 +258,7 @@ ok: [firefly] => {
 
 ```text
 TASK [traefik : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "traefik-svc:Up to date (abc123)"
 }
 ```
@@ -269,13 +269,13 @@ When updates are available:
 
 ```bash
 # 1. Remove current deployment
-./manage-svc.sh traefik remove
+./svc-manage.sh traefik remove
 
 # 2. Redeploy with latest image
-./manage-svc.sh traefik deploy
+./svc-manage.sh traefik deploy
 
 # 3. Verify new version
-./svc-exec.sh traefik verify
+./svc-manage.sh traefik verify
 ```
 
 **Note**: ACME certificates in `~/traefik-data/acme/` persist across upgrades.
@@ -380,7 +380,7 @@ Be aware of Let's Encrypt rate limits:
 podman inspect myservice | jq '.Config.Labels'
 
 # Verify Traefik can see services
-./svc-exec.sh traefik verify1
+./svc-manage.sh traefik verify1
 ```
 
 **Resolution**: Ensure containers have correct Traefik labels and are on `ct-net`
@@ -460,22 +460,22 @@ curl http://localhost:service_port
 Deploy to remote hosts using specific inventory:
 
 ```bash
-# Add to inventory/podma.yml
+# Add to inventory/myhost2.yml
 traefik_svc:
   hosts:
-    podma:
-      traefik_svc_name: "traefik-podma"
+    myhost2:
+      traefik_svc_name: "traefik-myhost2"
   vars:
     traefik_http_port: 8080
     traefik_https_port: 8443
     traefik_dashboard_port: 9999
 
 # Deploy
-./manage-svc.sh -h podma -i inventory/podma.yml traefik prepare
-./manage-svc.sh -h podma -i inventory/podma.yml traefik deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml traefik prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml traefik deploy
 
 # Verify
-./svc-exec.sh -h podma -i inventory/podma.yml traefik verify
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml traefik verify
 ```
 
 **Note**: Each remote host needs its own DNS configuration and API token.
@@ -573,7 +573,7 @@ For issues specific to this role, check:
 
 1. Container logs: `podman logs traefik-svc`
 2. Systemd logs: `journalctl --user -u traefik-pod`
-3. Verification output: `./svc-exec.sh traefik verify`
+3. Verification output: `./svc-manage.sh traefik verify`
 4. Dashboard: `http://localhost:9999`
 
 For Traefik application issues, consult the [official documentation](https://doc.traefik.io/traefik/).

@@ -12,7 +12,7 @@
 | **Container Runtime** | Podman (rootless) |
 | **Service Management** | Systemd user services via Quadlets |
 | **Network** | `ct-net` (shared container network with DNS) |
-| **Management Scripts** | `manage-svc.sh` (lifecycle), `svc-exec.sh` (operations), `svc-manage.sh` (unified — preliminary) |
+| **Management Scripts** | `svc-manage.sh` (lifecycle), `svc-manage.sh` (operations), `svc-manage.sh` (unified — preliminary) |
 | **Deployment Targets** | localhost, remote hosts via SSH |
 | **Configuration Files** | [inventory.yml](inventory.yml), [ansible.cfg](ansible.cfg) |
 | **Related Collections** | [solti-monitoring](https://github.com/jackaltx/solti-monitoring/), [solti-ensemble](https://github.com/jackaltx//solti-ensemble/) |
@@ -37,30 +37,30 @@ There are two places I test: localhost and a Fedora server VM named podman.
 
 There are two scripts that manage container lifecycle:
 
-1. **`manage-svc.sh`** - Service lifecycle management:
+1. **`svc-manage.sh`** - Service lifecycle management:
    - `prepare`: Create data directories and apply SELinux contexts (RHEL/Fedora)
    - `deploy`: Deploy pod and containers using Podman quadlets
    - `remove`: Stop and remove containers (preserves data by default)
 
-2. **`svc-exec.sh`** - Task execution (verify, check_upgrade, configure)
+2. **`svc-manage.sh`** - Task execution (verify, check_upgrade, configure)
 
 ### Local Deployment
 
 ```bash
 # Deploy container stack
-./manage-svc.sh <service> prepare && ./manage-svc.sh <service> deploy
+./svc-manage.sh <service> prepare && ./svc-manage.sh <service> deploy
 
 # Verify the container stack
-./svc-exec.sh <service> verify
+./svc-manage.sh <service> verify
 
 # Check for updated container
-./svc-exec.sh <service> check_upgrade
+./svc-manage.sh <service> check_upgrade
 
 # Clean up (preserves data)
-./manage-svc.sh <service> remove
+./svc-manage.sh <service> remove
 
 # Full removal using env variables
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh <service> remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh <service> remove
 ```
 
 **Available services:**
@@ -74,13 +74,12 @@ Data Stores:
 
 - **redis** - Key-value cache and message broker
 - **elasticsearch** - Search and analytics engine
-- **minio** - S3-compatible object storage
+- **rustfs** - S3-compatible object storage
 - **mongodb** - Document database
 - **influxdb3** - Time-series metrics database
 
 Applications:
 
-- **mattermost** - Team communication platform
 - **grafana** - Metrics visualization dashboards
 - **gitea** - Lightweight Git hosting
 - **obsidian** - Note-taking and knowledge management
@@ -88,18 +87,18 @@ Applications:
 ### Remote Host Deployment
 
 ```bash
-# Deploy to remote host (e.g., podma)
-./manage-svc.sh -h podma -i inventory/podma.yml redis prepare
-./manage-svc.sh -h podma -i inventory/podma.yml redis deploy
+# Deploy to remote host (e.g., myhost2)
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml redis prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml redis deploy
 
 # Verify remote service
-./svc-exec.sh -h podma -i inventory/podma.yml redis verify
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml redis verify
 
 # Clean up remote host
-./manage-svc.sh -h podma -i inventory/podma.yml redis remove
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml redis remove
 ```
 
-> **Note**: `manage-svc.sh` will prompt for your sudo password. This is required because containers create files with elevated ownership that your user cannot modify without privileges.
+> **Note**: `svc-manage.sh` will prompt for your sudo password. This is required because containers create files with elevated ownership that your user cannot modify without privileges.
 
 ## 📋 Service Catalog
 
@@ -116,7 +115,7 @@ Applications:
 |---------|---------|-------|------------|-----------|
 | **[Redis](roles/redis/README.md)** | Key-value cache and message broker | 6379, 8081 | `redis-ui.domain.com` | [roles/redis](roles/redis) |
 | **[Elasticsearch](roles/elasticsearch/README.md)** | Search and analytics engine for logs | 9200, 8088 | `elasticsearch.domain.com` | [roles/elasticsearch](roles/elasticsearch) |
-| **[MinIO](roles/minio/README.md)** | S3-compatible object storage | 9000, 9001 | `minio.domain.com` | [roles/minio](roles/minio) |
+| **[rustfs](roles/rustfs/README.md)** | S3-compatible object storage | 9000, 9001 | `rustfs.domain.com` | [roles/rustfs](roles/rustfs) |
 | **[MongoDB](roles/mongodb/README.md)** | NoSQL document database | 27017 | `mongodb.domain.com` | [roles/mongodb](roles/mongodb) |
 | **[InfluxDB3](roles/influxdb3/README.md)** | Time-series database for metrics | 8086 | `influxdb.domain.com` | [roles/influxdb3](roles/influxdb3) |
 
@@ -124,7 +123,6 @@ Applications:
 
 | Service | Purpose | Ports | SSL Domain | Role Path |
 |---------|---------|-------|------------|-----------|
-| **[Mattermost](roles/mattermost/README.md)** | Team communication and notifications | 8065 | `mattermost.domain.com` | [roles/mattermost](roles/mattermost) |
 | **[Grafana](roles/grafana/README.md)** | Metrics visualization and dashboards | 3001 | `grafana.domain.com` | [roles/grafana](roles/grafana) |
 | **[Gitea](roles/gitea/README.md)** | Lightweight Git hosting service | 3000, 2222 | `gitea.domain.com` | [roles/gitea](roles/gitea) |
 | **[Obsidian](roles/obsidian/README.md)** | Note-taking and knowledge management | TBD | `obsidian.domain.com` | [roles/obsidian](roles/obsidian) |
@@ -142,7 +140,7 @@ Applications:
 
 This collection is designed to work both **standalone** and **integrated** with the SOLTI orchestrator:
 
-- **Standalone Mode**: Use `manage-svc.sh` and `svc-exec.sh` directly in this repository
+- **Standalone Mode**: Use `svc-manage.sh` and `svc-manage.sh` directly in this repository
 - **Orchestrator Mode**: The [../mylab/](../mylab/) orchestrator provides:
   - Centralized inventory management across all SOLTI collections
   - Workflow automation (e.g., [deploy-fleur-workflow.sh](../mylab/deploy-fleur-workflow.sh))
@@ -159,8 +157,8 @@ All services follow a consistent pattern based on the `_base` role:
 ┌─────────────────────────────────────────────────────────────────┐
 │                        Service Layer                           │
 ├─────────────────┬─────────────────┬─────────────────┬─────────────┤
-│     Redis       │  Elasticsearch  │   Mattermost    │   MinIO     │
-│   (Testing)     │   (Analytics)   │  (Communication)│  (Storage)  │
+│     Redis       │  Elasticsearch  │    MongoDB      │   Grafana   │
+│   (Cache)       │   (Analytics)   │   (Documents)   │ (Dashboards)│
 └─────────────────┴─────────────────┴─────────────────┴─────────────┘
                               │
 ┌─────────────────────────────────────────────────────────────────┐
@@ -182,8 +180,8 @@ All services follow a consistent pattern based on the `_base` role:
 
 ```mermaid
 graph TD
-    A[Developer] --> B[manage-svc.sh]
-    A --> C[svc-exec.sh]
+    A[Developer] --> B[svc-manage.sh]
+    A --> C[svc-manage.sh]
     
     B --> D[prepare]
     B --> E[deploy] 
@@ -205,8 +203,8 @@ graph TD
     subgraph "Service Layer"
         Q[Redis]
         R[Elasticsearch] 
-        S[Mattermost]
-        T[MinIO]
+        S[MongoDB]
+        T[Grafana]
     end
     
     subgraph "Infrastructure"
@@ -230,8 +228,8 @@ graph TD
 
 ### Unified Script — `svc-manage.sh` *(preliminary)*
 
-> **Note**: `svc-manage.sh` is under active testing. The original `manage-svc.sh` and
-> `svc-exec.sh` are unchanged and remain the stable interface. Use the unified script
+> **Note**: `svc-manage.sh` is under active testing. The original `svc-manage.sh` and
+> `svc-manage.sh` are unchanged and remain the stable interface. Use the unified script
 > for evaluation only until this notice is removed.
 
 `svc-manage.sh` merges both scripts into a single command. The `<command>` argument
@@ -251,11 +249,16 @@ DELETE_DATA=true ./svc-manage.sh redis remove
 ./svc-manage.sh redis check_upgrade
 
 # Remote host
-./svc-manage.sh -h podma -i inventory/podma.yml redis deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml redis deploy
 ```
 
 The generated playbooks are simpler than the originals — Matrix pre/post tasks are
-removed from the YAML (the optional `bin/matrix-log.py` shell call is kept).
+removed from the YAML.
+
+**Matrix notifications are opt-in.** `svc-manage.sh` posts start/finish messages only when
+`SOLTI_MATRIX_LOG` points at an executable `matrix-log.py` (not shipped with this collection).
+Role-level events (`_base/tasks/matrix_event.yml`) send only when `MATRIX_NOTIFY_ENABLED=true`
+and require the optional `jackaltx.solti_matrix_mgr` collection.
 
 See [docs/ideas/unified-script.md](docs/ideas/unified-script.md) for the full design
 rationale and decision log.
@@ -264,34 +267,34 @@ rationale and decision log.
 
 ### Primary Commands
 
-#### Service Lifecycle (`manage-svc.sh`)
+#### Service Lifecycle (`svc-manage.sh`)
 
 ```bash
 # System preparation (one-time per service)
-./manage-svc.sh <service> prepare
+./svc-manage.sh <service> prepare
 
 # Deploy and start service
-./manage-svc.sh <service> deploy
+./svc-manage.sh <service> deploy
 
 # Remove service (preserves data by default)
-./manage-svc.sh <service> remove
+./svc-manage.sh <service> remove
 ```
 
 **Note**: Requires sudo password - containers create files with elevated ownership requiring privilege escalation for prepare/deploy/remove operations.
 
-#### Service Operations (`svc-exec.sh`)
+#### Service Operations (`svc-manage.sh`)
 
 ```bash
 # Execute verification tasks
-./svc-exec.sh <service> verify
+./svc-manage.sh <service> verify
 
 # Run service-specific tasks
-./svc-exec.sh <service> configure
-./svc-exec.sh <service> backup
-./svc-exec.sh <service> initialize
+./svc-manage.sh <service> configure
+./svc-manage.sh <service> backup
+./svc-manage.sh <service> initialize
 
 # Use sudo for privileged operations
-./svc-exec.sh -K <service> <task>
+./svc-manage.sh -K <service> <task>
 ```
 
 ### Script Features
@@ -310,12 +313,12 @@ When Traefik is deployed, all services automatically get SSL termination:
 
 ```bash
 # Deploy Traefik first
-./manage-svc.sh traefik prepare
-./manage-svc.sh traefik deploy
+./svc-manage.sh traefik prepare
+./svc-manage.sh traefik deploy
 
 # Now all other services get automatic SSL
-./manage-svc.sh redis deploy     # → https://redis-ui.yourdomain.com
-./manage-svc.sh mattermost deploy # → https://mattermost.yourdomain.com
+./svc-manage.sh redis deploy     # → https://redis-ui.yourdomain.com
+./svc-manage.sh grafana deploy    # → https://grafana.yourdomain.com
 ```
 
 ### DNS Requirements
@@ -340,7 +343,7 @@ service_dns_search: "yourdomain.com"
 
 ### Minimum Requirements
 
-- **OS**: RHEL 9+, CentOS 9+, Debian 12+, Ubuntu 22.04+
+- **OS**: RHEL-family 9+ (RHEL, Rocky, Alma). Debian/Ubuntu are not supported.
 - **Podman**: 4.x or later
 - **systemd**: User services enabled (`loginctl enable-linger $USER`)
 - **Memory**: 4GB RAM minimum, 8GB recommended
@@ -356,13 +359,9 @@ service_dns_search: "yourdomain.com"
 ### Prerequisites Installation
 
 ```bash
-# RHEL/CentOS/Rocky Linux
-sudo dnf install podman ansible-core python3-pip
-pip3 install --user containers.podman
-
-# Debian/Ubuntu  
-sudo apt install podman ansible python3-pip
-pip3 install --user containers.podman
+# RHEL / Rocky / Alma
+sudo dnf install podman ansible-core
+ansible-galaxy collection install jackaltx.solti_podman   # pulls containers.podman etc.
 
 # Enable user services
 loginctl enable-linger $USER
@@ -383,14 +382,12 @@ solti-podman/
 │   ├── redis/                      # Redis key-value store
 │   ├── elasticsearch/              # Search and analytics
 │   ├── hashivault/                 # Secrets management
-│   ├── mattermost/                 # Team communication
-│   ├── traefik/                    # SSL reverse proxy
-│   └── minio/                      # S3-compatible storage
+│   └── traefik/                    # SSL reverse proxy
 │
 ├── inventory.yml                   # Service configuration
 ├── ansible.cfg                     # Ansible settings
-├── manage-svc.sh                   # Service lifecycle management
-├── svc-exec.sh                     # Task execution wrapper
+├── svc-manage.sh                   # Service lifecycle management
+├── svc-manage.sh                     # Task execution wrapper
 └── README.md                       # This file
 ```
 
@@ -443,35 +440,35 @@ roles/<service>/
 
 ```bash
 # Create isolated test environment
-./manage-svc.sh redis deploy
-./manage-svc.sh elasticsearch deploy
+./svc-manage.sh redis deploy
+./svc-manage.sh elasticsearch deploy
 
 # Run your tests against the services
 pytest tests/ --redis-url=localhost:6379 --es-url=localhost:9200
 
 # Analyze results
-./svc-exec.sh redis verify
-./svc-exec.sh elasticsearch verify
+./svc-manage.sh redis verify
+./svc-manage.sh elasticsearch verify
 
 # Clean up
-./manage-svc.sh redis remove
-./manage-svc.sh elasticsearch remove
+./svc-manage.sh redis remove
+./svc-manage.sh elasticsearch remove
 ```
 
 ### Service Development
 
 ```bash
 # Test single service changes
-./manage-svc.sh myservice prepare
-./manage-svc.sh myservice deploy
-./svc-exec.sh myservice verify
+./svc-manage.sh myservice prepare
+./svc-manage.sh myservice deploy
+./svc-manage.sh myservice verify
 
 # Make changes to role
 vim roles/myservice/tasks/main.yml
 
 # Redeploy with changes
-./manage-svc.sh myservice deploy
-./svc-exec.sh myservice verify
+./svc-manage.sh myservice deploy
+./svc-manage.sh myservice verify
 ```
 
 ### Iterative Development with Data Persistence
@@ -480,19 +477,19 @@ The `-K` flag combined with data preservation enables rapid "iterate until you g
 
 ```bash
 # Initial deployment
-./manage-svc.sh elasticsearch deploy
+./svc-manage.sh elasticsearch deploy
 
 # Test and discover issues
-./svc-exec.sh elasticsearch verify
+./svc-manage.sh elasticsearch verify
 
 # Remove container (data preserved by default)
-./manage-svc.sh elasticsearch remove
+./svc-manage.sh elasticsearch remove
 
 # Modify role: edit tasks, templates, configuration
 vim roles/elasticsearch/tasks/prerequisites.yml
 
 # Redeploy with your changes - data still intact
-./manage-svc.sh elasticsearch deploy
+./svc-manage.sh elasticsearch deploy
 
 # Your test data, indices, and configurations persist!
 # Repeat this cycle until working correctly
@@ -500,15 +497,14 @@ vim roles/elasticsearch/tasks/prerequisites.yml
 
 **Key Benefits**:
 
-- **Data persists across cycles**: Elasticsearch indices, Mattermost channels, database records remain intact
+- **Data persists across cycles**: Elasticsearch indices, MongoDB collections, database records remain intact
 - **Faster iteration**: No need to recreate test data after each change
 - **True testing**: Work with realistic data throughout development
 
 **Data-Centric Services** (benefit from persistence):
 
 - elasticsearch (indices, mappings)
-- mattermost (channels, messages, users)
-- minio (buckets, objects)
+- mongodb (collections, documents)
 - hashivault (secrets, policies)
 
 **Stateless Services** (less critical):
@@ -521,22 +517,22 @@ vim roles/elasticsearch/tasks/prerequisites.yml
 ```bash
 # Set in inventory.yml for full cleanup
 elasticsearch_delete_data: true
-./manage-svc.sh elasticsearch remove  # Removes data directories
+./svc-manage.sh elasticsearch remove  # Removes data directories
 ```
 
 ### Integration Testing
 
 ```bash
 # Deploy full stack
-for service in traefik redis elasticsearch mattermost; do
-    ./manage-svc.sh $service prepare
-    ./manage-svc.sh $service deploy
+for service in traefik redis elasticsearch mongodb; do
+    ./svc-manage.sh $service prepare
+    ./svc-manage.sh $service deploy
 done
 
 # Run integration tests
-./svc-exec.sh traefik verify
-for service in redis elasticsearch mattermost; do
-    ./svc-exec.sh $service verify
+./svc-manage.sh traefik verify
+for service in redis elasticsearch mongodb; do
+    ./svc-manage.sh $service verify
 done
 
 # Test cross-service communication
@@ -551,13 +547,13 @@ Each service supports backup operations:
 
 ```bash
 # Backup service data
-./svc-exec.sh <service> backup
+./svc-manage.sh <service> backup
 
 # Backup with compression
-./svc-exec.sh <service> backup --compress
+./svc-manage.sh <service> backup --compress
 
 # Backup to specific location
-./svc-exec.sh <service> backup --dest /backup/location
+./svc-manage.sh <service> backup --dest /backup/location
 ```
 
 ### Data Persistence
@@ -571,15 +567,15 @@ Each service supports backup operations:
 
 ```bash
 # Backup critical service data
-for service in hashivault mattermost; do
-    ./svc-exec.sh $service backup
+for service in hashivault mongodb; do
+    ./svc-manage.sh $service backup
 done
 
 # Restore from backup
-./svc-exec.sh <service> restore --from /backup/location
+./svc-manage.sh <service> restore --from /backup/location
 
 # Verify restored service
-./svc-exec.sh <service> verify
+./svc-manage.sh <service> verify
 ```
 
 ## 🎛️ Monitoring and Observability
@@ -588,24 +584,24 @@ done
 
 ```bash
 # Check all service status
-systemctl --user status | grep -E "(redis|elasticsearch|mattermost)"
+systemctl --user status | grep -E "(redis|elasticsearch|mongodb)"
 
 # Resource utilization
 podman stats --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
 
 # Network connectivity
-./svc-exec.sh traefik verify
+./svc-manage.sh traefik verify
 ```
 
 ### Log Aggregation
 
 ```bash
 # Centralized logging via Elasticsearch
-./manage-svc.sh elasticsearch deploy
+./svc-manage.sh elasticsearch deploy
 
 # Configure log forwarding (example)
-for service in redis mattermost; do
-    ./svc-exec.sh $service configure-logging
+for service in redis mongodb; do
+    ./svc-manage.sh $service configure-logging
 done
 
 # Search logs via Elasticvue
@@ -616,9 +612,8 @@ open https://elasticsearch.yourdomain.com:8088
 
 ```bash
 # Service-specific metrics
-./svc-exec.sh redis info
-./svc-exec.sh elasticsearch stats
-./svc-exec.sh mattermost metrics
+./svc-manage.sh redis info
+./svc-manage.sh elasticsearch stats
 
 # Container resource usage
 podman stats --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.NetIO}}\t{{.BlockIO}}"
@@ -645,7 +640,7 @@ ls -la ~/<service>-data/
 
 ```bash
 # Check Traefik status
-./svc-exec.sh traefik verify
+./svc-manage.sh traefik verify
 
 # Verify DNS configuration
 dig +short *.yourdomain.com
@@ -674,7 +669,7 @@ ss -tlnp | grep -E "(6379|9200|8065)"
 export SOLTI_DEBUG=1
 
 # Run with verbose output
-./manage-svc.sh <service> deploy -vvv
+./svc-manage.sh <service> deploy -vvv
 
 # Check generated playbooks
 ls -la tmp/<service>-*.yml
@@ -705,12 +700,12 @@ ls -la tmp/<service>-*.yml
 ansible-playbook --syntax-check roles/<service>/tasks/main.yml
 
 # Test deployment
-./manage-svc.sh <service> prepare
-./manage-svc.sh <service> deploy
-./svc-exec.sh <service> verify
+./svc-manage.sh <service> prepare
+./svc-manage.sh <service> deploy
+./svc-manage.sh <service> verify
 
 # Test cleanup
-./manage-svc.sh <service> remove
+./svc-manage.sh <service> remove
 ```
 
 ### Molecule Testing
@@ -722,7 +717,7 @@ ansible-playbook --syntax-check roles/<service>/tasks/main.yml
 1. **Local testing** - Deploy directly to localhost:
 
    ```bash
-   ./manage-svc.sh redis deploy && ./svc-exec.sh redis verify
+   ./svc-manage.sh redis deploy && ./svc-manage.sh redis verify
    ```
 
 2. **GitHub CI** - Automated testing runs in VMs on push/PR
@@ -736,7 +731,7 @@ The script syntax for reference (works in GitHub CI):
 ./run-podman-tests.sh --services redis
 
 # View test results
-cat verify_output/debian/consolidated_test_report.md
+cat verify_output/latest_test.out
 ```
 
 See [molecule/README.md](molecule/README.md) for comprehensive testing documentation and explanation of the nested container limitation.
@@ -804,9 +799,7 @@ network_model: shared_bridge
 
 | File | Purpose | Used By |
 |------|---------|---------|
-| [manage-svc.sh](manage-svc.sh) | Service lifecycle (prepare/deploy/remove) | Human operators, orchestrator |
-| [svc-exec.sh](svc-exec.sh) | Task execution (verify/configure) | Human operators, CI/CD |
-| [svc-manage.sh](svc-manage.sh) | Unified lifecycle + task execution *(preliminary)* | Human operators |
+| [svc-manage.sh](svc-manage.sh) | Lifecycle (prepare/deploy/remove) + any task (verify/configure/backup/...) | Human operators, orchestrator, CI/CD |
 | [inventory.yml](inventory.yml) | Service configuration variables | Ansible playbooks |
 | [ansible.cfg](ansible.cfg) | Ansible settings and vault config | Ansible engine |
 | [roles/_base/](roles/_base/) | Common functionality for all services | All service roles |

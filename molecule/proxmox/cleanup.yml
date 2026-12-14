@@ -1,18 +1,26 @@
 ---
 # Cleanup: two-stage removal with verification between stages.
 # Stage 1: remove (preserve data) via role — confirm services stopped
-# Stage 2: directly delete data directories — role's service_properties.delete_data
-#          reads lookup('env', 'DELETE_DATA') on the controller and cannot be set
-#          from within the playbook. Direct file removal is simpler and correct.
+# Stage 2: directly delete <svc>-data and assert it is gone (independent of the role's
+#          <svc>_delete_data path, which prepare.yml exercises). Dir is
+#          <prefix>-data; data_dir_prefix maps services whose prefix differs.
 # Direct role invocation — no svc-manage.sh wrapper.
 
 - name: Two-stage removal with verification
   hosts: podma
   become: true
   vars:
-    real_user_dir: "{{ ('~' + ansible_user) | expanduser }}"
+    real_user_dir: "{{ ansible_facts.getent_passwd[ansible_user][4] if ansible_user in (ansible_facts.getent_passwd | default({})) else '/home/' + ansible_user }}"
+    # service → data-dir / pod-name prefix where they differ
+    data_dir_prefix:
+      hashivault: vault
 
   tasks:
+    - name: Look up service user on the target (sets real_user_dir/real_user_uid)
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ ansible_user }}"
+
     # --- Stage 1: remove (preserve data) ---
 
     - name: Set absent state (preserve data)
@@ -27,7 +35,7 @@
 
     - name: Verify services are stopped
       ansible.builtin.command:
-        cmd: "systemctl --user is-active {{ item }}-pod.service"
+        cmd: "systemctl --user is-active {{ data_dir_prefix[item] | default(item) }}-pod.service"
       become: false
       loop: "{{ testing_services }}"
       register: stopped_check
@@ -38,13 +46,13 @@
 
     - name: Remove data directories
       ansible.builtin.file:
-        path: "{{ real_user_dir }}/{{ item }}-data"
+        path: "{{ real_user_dir }}/{{ data_dir_prefix[item] | default(item) }}-data"
         state: absent
       loop: "{{ testing_services }}"
 
     - name: Gather data directory stats
       ansible.builtin.stat:
-        path: "{{ real_user_dir }}/{{ item }}-data"
+        path: "{{ real_user_dir }}/{{ data_dir_prefix[item] | default(item) }}-data"
       become: false
       loop: "{{ testing_services }}"
       register: data_check
@@ -52,7 +60,7 @@
     - name: Verify data directories are gone
       ansible.builtin.assert:
         that: not item.stat.exists
-        fail_msg: "Data directory still exists: {{ real_user_dir }}/{{ item.item }}-data"
+        fail_msg: "Data directory still exists: {{ real_user_dir }}/{{ data_dir_prefix[item.item] | default(item.item) }}-data"
       loop: "{{ data_check.results }}"
       loop_control:
         label: "{{ item.item }}"

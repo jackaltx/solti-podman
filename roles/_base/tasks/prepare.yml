@@ -1,7 +1,7 @@
 ---
 # ....................................................................................
 - name: Validate required variables in _base
-  assert:
+  ansible.builtin.assert:
     that:
       - service_properties.data_dir is defined and service_properties.data_dir != ""
       - service_properties.config_dir is defined and service_properties.config_dir != ""
@@ -18,10 +18,10 @@
 - name: Create service directories (user ownership for rootless containers)
   become: false
   ansible.builtin.file:
-    path: "{{service_properties.data_dir}}{{'/' + dir_item.path if dir_item.path != '' else ''}}"
+    path: "{{ service_properties.data_dir }}{{ '/' + dir_item.path if dir_item.path != '' else '' }}"
     state: directory
-    mode: "{{dir_item.mode}}"
-  loop: "{{service_properties.dirs}}"
+    mode: "{{ dir_item.mode }}"
+  loop: "{{ service_properties.dirs }}"
   loop_control:
     loop_var: dir_item
 
@@ -33,21 +33,21 @@
     - ansible_facts.selinux.status == 'enabled'
   block:
     - name: Set SELinux context for service directories
-      ansible.builtin.sefcontext:
-        target: "{{service_properties.data_dir}}(/.*)?"
+      community.general.sefcontext:
+        target: "{{ service_properties.data_dir }}(/.*)?"
         setype: container_file_t
         state: present
       register: sefcontext_result
       failed_when: false
 
     - name: Apply SELinux context
-      ansible.builtin.command: restorecon -R -v "{{service_properties.data_dir}}"
+      ansible.builtin.command: restorecon -R -v "{{ service_properties.data_dir }}"
       register: restorecon_result
       changed_when: restorecon_result.rc == 0
       failed_when: false
 
     - name: Fallback - use chcon if semanage/restorecon fails
-      ansible.builtin.command: chcon -R -t container_file_t "{{service_properties.data_dir}}"
+      ansible.builtin.command: chcon -R -t container_file_t "{{ service_properties.data_dir }}"
       when: sefcontext_result.failed or restorecon_result.rc != 0
       register: chcon_result
       changed_when: chcon_result.rc == 0

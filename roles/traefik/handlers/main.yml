@@ -1,11 +1,11 @@
 ---
-- name: reload systemd
+- name: Reload systemd
   become: false
   ansible.builtin.systemd:
     daemon_reload: true
     scope: user
 
-- name: restart traefik
+- name: Restart traefik
   become: false
   ansible.builtin.systemd:
     name: "traefik-pod"
@@ -13,14 +13,14 @@
     scope: user
   listen: "restart traefik"
 
-- name: restart privileged traefik
+- name: Restart privileged traefik
   become: true
   ansible.builtin.systemd:
     name: "traefik-pod"
     state: restarted
   listen: "restart privileged traefik"
 
-- name: reload systemd user daemon
+- name: Reload systemd user daemon
   become: false
   ansible.builtin.systemd:
     daemon_reload: true

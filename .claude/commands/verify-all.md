@@ -12,10 +12,10 @@ This file defines custom commands that Claude Code can execute for this project.
 2. Extract service names from paths (e.g., `roles/hashivault/tasks/verify.yml` → `hashivault`)
 3. Check which services are currently running using `podman pod ps`
 4. Load `labenv` environment once
-5. Execute `./svc-exec.sh <service> verify` for each running service with verify.yml
+5. Execute `./svc-manage.sh <service> verify` for each running service with verify.yml
 6. Report summary of passed/failed/skipped verifications
 
-**Important:** Service directory names (e.g., `hashivault`) are used with `./svc-exec.sh`, not the pod names (e.g., `vault`). The script handles name mapping internally.
+**Important:** Service directory names (e.g., `hashivault`) are used with `./svc-manage.sh`, not the pod names (e.g., `vault`). The script handles name mapping internally.
 
 **Usage:**
 
@@ -26,7 +26,7 @@ This file defines custom commands that Claude Code can execute for this project.
 **Prerequisites:**
 
 - `labenv` alias must be configured and available
-- Environment variables from labenv must be loaded before running svc-exec.sh
+- Environment variables from labenv must be loaded before running svc-manage.sh
 
 **Example execution:**
 
@@ -42,15 +42,13 @@ podman pod ps --format "{{.Name}}"
 
 # 4. Run verifications in single shell session with labenv loaded
 source $HOME/.secrets/LabProvision && \
-  ./svc-exec.sh elasticsearch verify && \
-  ./svc-exec.sh gitea verify && \
-  ./svc-exec.sh grafana verify && \
-  ./svc-exec.sh hashivault verify && \
-  ./svc-exec.sh influxdb3 verify && \
-  ./svc-exec.sh mattermost verify && \
-  ./svc-exec.sh minio verify && \
-  ./svc-exec.sh redis verify && \
-  ./svc-exec.sh traefik verify
+  ./svc-manage.sh elasticsearch verify && \
+  ./svc-manage.sh gitea verify && \
+  ./svc-manage.sh grafana verify && \
+  ./svc-manage.sh hashivault verify && \
+  ./svc-manage.sh influxdb3 verify && \
+  ./svc-manage.sh redis verify && \
+  ./svc-manage.sh traefik verify
 ```
 
 **Expected behavior:**

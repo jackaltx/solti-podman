@@ -1,7 +1,7 @@
 ---
 # check_upgrade.yml - Check if container image updates are available
 # This role uses the common implementation from _base
-# Usage: ./svc-exec.sh -h <host> -i inventory/<host>.yml grafana check_upgrade
+# Usage: ./svc-manage.sh -h <host> -i inventory/<host>.yml grafana check_upgrade
 
 - name: Include _base check_upgrade implementation
   ansible.builtin.include_tasks:

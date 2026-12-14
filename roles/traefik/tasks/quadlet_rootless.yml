@@ -1,8 +1,9 @@
 ---
 # .............................................................................
 - name: Ensure required directories exist
+  become: false # rootless quadlet dirs belong to the service user
   ansible.builtin.file:
-    path: "{{real_user_dir}}/{{item}}"
+    path: "{{ real_user_dir }}/{{ item }}"
     state: directory
     mode: "0750"
   loop:
@@ -14,13 +15,12 @@
 # .............................................................................
 #
 - name: Set XDG_RUNTIME_DIR
-  set_fact:
-    xdg_runtime_dir: "/run/user/{{real_user_uid}}"
-    xdg_runtime_dir_selinux: "/var/run/user/{{real_user_uid}}"
+  ansible.builtin.set_fact:
+    xdg_runtime_dir: "/run/user/{{ real_user_uid }}"
 
 - name: Check rootless Podman socket exists
   ansible.builtin.stat:
-    path: "{{xdg_runtime_dir}}/podman/podman.sock"
+    path: "{{ xdg_runtime_dir }}/podman/podman.sock"
   register: socket_stat
   failed_when: not socket_stat.stat.exists
   changed_when: false
@@ -29,15 +29,35 @@
 - name: Configure SELinux for Podman socket access
   when: ansible_facts['selinux']['status'] == "enabled"
   block:
+    # SELinux policies treat /run and /var/run as equivalent, but the direction varies
+    # by release. semanage rejects rules written against the aliased path:
+    #   "/run /var/run" -> rules must use /var/run (older policies)
+    #   "/var/run /run" -> rules must use /run (e.g. Fedora 45)
+    - name: Check whether SELinux policy maps /run to /var/run
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -qE
+          - "^/run[[:space:]]+/var/run([[:space:]]|$)"
+          - "/etc/selinux/{{ ansible_facts['selinux']['type'] }}/contexts/files/file_contexts.subs_dist"
+      register: selinux_run_alias
+      changed_when: false
+      failed_when: selinux_run_alias.rc not in [0, 1]
+      check_mode: false
+
+    - name: Set SELinux path for the Podman socket
+      ansible.builtin.set_fact:
+        xdg_runtime_dir_selinux: "{{ '/var/run' if selinux_run_alias.rc == 0 else '/run' }}/user/{{ real_user_uid }}"
+
     - name: Add persistent SELinux file context for Podman socket
       community.general.sefcontext:
-        target: "{{xdg_runtime_dir_selinux}}/podman/podman.sock"
+        target: "{{ xdg_runtime_dir_selinux }}/podman/podman.sock"
         setype: container_file_t
         state: present
       become: true
 
     - name: Apply SELinux context to Podman socket
-      ansible.builtin.command: restorecon -v {{xdg_runtime_dir}}/podman/podman.sock
+      ansible.builtin.command: restorecon -v {{ xdg_runtime_dir }}/podman/podman.sock
       register: restorecon_result
       changed_when: restorecon_result.rc == 0
 
@@ -50,13 +70,13 @@
   containers.podman.podman_pod:
     name: traefik
     state: quadlet
-    dns: "{{service_dns_servers}}"
-    dns_search: "{{service_dns_search}}"
-    network: "{{service_network}}"
-    quadlet_dir: "{{real_user_dir}}/.config/containers/systemd"
+    dns: "{{ service_dns_servers }}"
+    dns_search: "{{ service_dns_search }}"
+    network: "{{ service_network }}"
+    quadlet_dir: "{{ real_user_dir }}/.config/containers/systemd"
     ports:
-      - "0.0.0.0:{{traefik_http_port}}:8080"    # HTTPS websecure entrypoint
-      - "127.0.0.1:{{traefik_dashboard_port}}:9000"  # Dashboard API
+      - "0.0.0.0:{{ traefik_http_port }}:8080"  # HTTPS websecure entrypoint
+      - "127.0.0.1:{{ traefik_dashboard_port }}:9000" # Dashboard API
     quadlet_options:
       - |
         [Service]
@@ -68,22 +88,24 @@
 # .............................................................................
 - name: Create rootless Traefik container Quadlet
   become: false
+  no_log: "{{ traefik_no_log }}"
   containers.podman.podman_container:
     name: traefik-svc
     pod: traefik.pod
-    image: "{{traefik_image}}"
+    image: "{{ traefik_image }}"
     state: quadlet
-    quadlet_dir: "{{real_user_dir}}/.config/containers/systemd"
+    quadlet_dir: "{{ real_user_dir }}/.config/containers/systemd"
     volume:
-      - "{{traefik_data_dir}}/config:/etc/traefik:Z,U,ro"
-      - "{{traefik_data_dir}}/acme:/etc/traefik/acme:Z,U"
-      - "{{traefik_data_dir}}/logs:/logs:Z,U"
-      - "{{xdg_runtime_dir}}/podman/podman.sock:/var/run/docker.sock:ro,Z"
+      - "{{ traefik_data_dir }}/config:/etc/traefik:Z,U,ro"
+      - "{{ traefik_data_dir }}/acme:/etc/traefik/acme:Z,U"
+      - "{{ traefik_data_dir }}/logs:/logs:Z,U"
+      - "{{ xdg_runtime_dir }}/podman/podman.sock:/var/run/docker.sock:ro,Z"
     env:
-      LINODE_TOKEN: "{{traefik_linode_token}}"
+      LINODE_TOKEN: "{{ traefik_linode_token }}"
+      LINODE_PROPAGATION_TIMEOUT: "{{ traefik_acme_dns_timeout }}"
     label:
-      traefik.enable: "{{traefik_enable_traefik | lower}}"
-      traefik.http.routers.traefik-dashboard.rule: "Host(`{{traefik_fqdn}}`)"
+      traefik.enable: "{{ traefik_enable_traefik | lower }}"
+      traefik.http.routers.traefik-dashboard.rule: "Host(`{{ traefik_fqdn }}`)"
       traefik.http.routers.traefik-dashboard.entrypoints: "websecure"
       traefik.http.routers.traefik-dashboard.tls.certresolver: "letsencrypt"
       traefik.http.routers.traefik-dashboard.service: "api@internal"
@@ -112,7 +134,7 @@
 # .......................................................................................
 - name: Reload systemd user daemon and run generator
   ansible.builtin.shell: |
-    export XDG_RUNTIME_DIR=/run/user/{{real_user_uid}}
+    export XDG_RUNTIME_DIR=/run/user/{{ real_user_uid }}
     systemctl --user daemon-reload
     /usr/lib/systemd/system-generators/podman-system-generator --user || true
   become: false
@@ -121,17 +143,28 @@
 # .......................................................................................
 - name: Verify service unit exists
   ansible.builtin.shell: |
-    export XDG_RUNTIME_DIR=/run/user/{{real_user_uid}}
-    systemctl --user cat {{service_properties.name}}
+    export XDG_RUNTIME_DIR=/run/user/{{ real_user_uid }}
+    systemctl --user cat {{ service_properties.name }}
   become: false
   register: unit_check
   failed_when: unit_check.rc != 0
   changed_when: false
 
 # .......................................................................................
-- name: Start rootless pod with systemd
+# "systemctl start" does nothing if the pod is already running, so restart it when
+# its files are newer than the container. Otherwise changes such as a new token are
+# saved but not used. Restart only when needed: each one can trigger ACME attempts.
+- name: Check whether Traefik needs a restart
+  ansible.builtin.include_tasks: config_status.yml
+
+# Opt-in pre-pull (molecule sets solti_prepull_images): see _base/tasks/pull_images.yml
+- name: Pull images before start (solti_prepull_images)
+  ansible.builtin.include_tasks: "{{ role_path }}/../_base/tasks/pull_images.yml"
+  when: solti_prepull_images | default(false) | bool
+
+- name: Start Traefik, or restart it to apply new settings
   ansible.builtin.shell: |
-    export XDG_RUNTIME_DIR=/run/user/{{real_user_uid}}
-    systemctl --user start {{service_properties.name}}
+    export XDG_RUNTIME_DIR=/run/user/{{ real_user_uid }}
+    systemctl --user {{ 'restart' if traefik_config_stale | bool else 'start' }} {{ service_properties.name }}
   become: false
-  changed_when: true
+  changed_when: (traefik_config_stale | bool) or not (traefik_running | bool)

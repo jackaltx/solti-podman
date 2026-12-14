@@ -1,0 +1,43 @@
+---
+# Molecule-only vars for podma (linked as inventory host_vars by molecule.yml).
+# Molecule 26 ignores provisioner.extra_vars and skips inventory.host_vars when
+# `links` is set — so everything the scenario needs lives here.
+
+# connection (overrides the inline vars in inventory/hosts/podma.yml)
+ansible_host: "podma.{{ lookup('env', 'LAB_TLD') }}"
+ansible_user: lavender
+ansible_ssh_private_key_file: ~/.ssh/id_ed25519
+ansible_connection: ssh
+
+# formerly provisioner.extra_vars
+domain: "{{ lookup('env', 'LAB_TLD') }}"
+secure_logging: true
+project_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}"
+report_root: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}/verify_output"
+testing_services: "{{ lookup('env', 'MOLECULE_SERVICES', default='redis') | split(',') }}"
+
+# redis + mongodb credentials from Vault (kv/infrastructure/podma/<svc>), exercising
+# the lookup path a private inventory uses. Moved here from the public group_vars.
+redis_password: "{{ lookup('community.hashi_vault.hashi_vault',
+    'kv/data/infrastructure/' + inventory_hostname + '/redis',
+    auth_method='token',
+    token=lookup('env', 'VAULT_TOKEN'),
+    url=lookup('env', 'VAULT_ADDR')).password }}"
+mongodb_root_username: "{{ lookup('community.hashi_vault.hashi_vault',
+    'kv/data/infrastructure/' + inventory_hostname + '/mongodb',
+    auth_method='token',
+    token=lookup('env', 'VAULT_TOKEN'),
+    url=lookup('env', 'VAULT_ADDR')).root_user }}"
+mongodb_root_password: "{{ lookup('community.hashi_vault.hashi_vault',
+    'kv/data/infrastructure/' + inventory_hostname + '/mongodb',
+    auth_method='token',
+    token=lookup('env', 'VAULT_TOKEN'),
+    url=lookup('env', 'VAULT_ADDR')).root_password }}"
+
+# Test credentials for services with no kv/infrastructure/podma/<svc> path in Vault.
+elasticsearch_password: "molecule-Test-Passw0rd"
+grafana_admin_password: "molecule-Test-Passw0rd"
+gitea_admin_password: "molecule-Test-Passw0rd"
+
+# pull images in Ansible before each pod start (solti-podman#32)
+solti_prepull_images: true

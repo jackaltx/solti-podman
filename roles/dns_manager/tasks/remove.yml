@@ -1,0 +1,56 @@
+---
+# DNS Manager - Remove
+# Delete CNAME records for the hosts in dns_manager_hosts.
+# With no host filter it refuses, unless dns_manager_remove_all=true.
+
+- name: Refuse to remove every host's records by accident
+  ansible.builtin.assert:
+    that: >-
+      (dns_manager_hosts | length > 0) or (dns_manager_remove_all | bool)
+    fail_msg: >-
+      remove needs a host filter: -e dns_manager_hosts=<host>[,<host>]
+      (or -e dns_manager_remove_all=true to delete every host's records)
+  run_once: true
+
+- name: Discover service DNS records
+  ansible.builtin.include_tasks: discover.yml
+
+- name: Display services to remove
+  ansible.builtin.debug:
+    msg: "Removing DNS records for {{ all_dns_records | length }} unique services on: {{ _dns_manager_hosts | join(', ') if _dns_manager_hosts else 'ALL hosts' }}"
+
+- name: Warn about deletion
+  ansible.builtin.pause:
+    prompt: |
+      WARNING: This will delete {{ all_dns_records | length }} DNS records from {{ domain }}
+      Services: {{ all_dns_records | map(attribute='service_name') | join(', ') }}
+      Press Ctrl+C to cancel, Enter to continue
+  when: not (ansible_check_mode | default(false))
+
+- name: Delete CNAME records for all services
+  linode.cloud.domain_record:
+    api_token: "{{ dns_manager_linode_token }}"
+    domain: "{{ domain }}"
+    type: CNAME
+    name: "{{ item.service_name }}"
+    state: absent
+    target: "{{ item.target_host }}.{{ domain }}"
+  loop: "{{ all_dns_records }}"
+  loop_control:
+    label: "{{ item.service_name }}.{{ domain }}"
+  register: dns_delete_results
+  run_once: true
+  no_log: "{{ dns_manager_no_log }}"
+
+# note, if they don't exists...nothing happend...not good
+- name: Show raw delete results
+  ansible.builtin.debug:
+    var: dns_delete_results
+  when: dns_manager_debug | bool
+
+- name: Display removal results
+  ansible.builtin.debug:
+    msg:
+      - "DNS records removed successfully"
+      - "Deleted {{ all_dns_records | length }} CNAME records"
+      - "Services: {{ all_dns_records | map(attribute='service_name') | join(', ') }}"

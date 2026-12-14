@@ -3,11 +3,9 @@
 # Host-specific overrides (influxdb3_svc_name) remain in inventory files
 
 debug_level: warn
-influxdb3_data_dir: "{{ lookup('env', 'HOME') }}/influxdb3-data"
 influxdb3_port: 8087
 
 # Secrets directory (under data dir for proper permissions)
-influxdb3_secrets_dir: "{{ lookup('env', 'HOME') }}/influxdb3-data/secrets"
 
 # Admin token (loaded from environment or file)
 influxdb3_admin_token: "{{ lookup('env', 'INFLUXDB3_AUTH_TOKEN', default='') }}"

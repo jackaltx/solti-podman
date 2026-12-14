@@ -4,9 +4,9 @@ collections:
     version: ">=10.0.0"
   - name: linode.cloud
     version: ">=0.44.0"
+  - name: ansible.posix
+    version: ">=1.5.0"
   - name: containers.podman
     version: ">=1.0.0"
   - name: jackaltx.solti_matrix_mgr
-    source: https://github.com/jackaltx/solti-matrix-mgr.git
-    type: git
-    version: main
+    version: ">=1.0.0"

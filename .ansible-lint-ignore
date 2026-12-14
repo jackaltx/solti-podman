@@ -1,0 +1,4 @@
+# _base is the shared include-only role (tasks pulled in by path, never run as a role).
+# Its leading underscore marks it internal; renaming would touch every role.
+roles/_base role-name skip
+roles/_base/meta/main.yml schema[meta] skip

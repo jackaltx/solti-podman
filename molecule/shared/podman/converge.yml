@@ -1,0 +1,146 @@
+---
+- name: Converge
+  hosts: "{{ lookup('env', 'MOLECULE_PLATFORM_NAME', default='all') }}"
+  become: true
+  serial: "{{ lookup('env', 'MOLECULE_SERIAL', default='0') }}"
+
+  vars:
+    on_github: "{{ lookup('env', 'IN_GITHUB_CI', default=false) }}"
+
+  tasks:
+    - name: Look up service user on the target (sets real_user_dir/real_user_uid)
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ ansible_user }}"
+
+    - name: Gather facts without become to get real user info
+      setup:
+      become: false
+
+    # CLAUDE, this is a potential problem
+    - name: Get real user UID (before become takes effect)
+      set_fact:
+        real_user_uid: "{{ ansible_facts['user_uid'] }}"
+        real_user: "{{ ansible_facts['user_id'] }}"
+
+    - name: Re-gather facts with become for system info
+      setup:
+
+    - name: Set test run timestamp (used across converge and verify)
+      set_fact:
+        verify_timestamp: "{{ ansible_facts['date_time']['iso8601'] }}"
+        cacheable: true
+
+    - name: Debug information
+      debug:
+        msg:
+          - "GithubCi: {{ on_github }}"
+          - "Playbook dir: {{ playbook_dir }}"
+          - "Roles path: {{ playbook_dir }}/../../roles"
+          - "Project_root: {{ project_root }}"
+          - "Distribution: {{ ansible_facts['distribution'] }}"
+          - "Distribution major version: {{ ansible_facts['distribution_major_version'] }}"
+          - "Distribution release: {{ ansible_facts['distribution_release'] }}"
+          - "Distribution version: {{ ansible_facts['distribution_version'] }}"
+          - "Testing services: {{ testing_services }}"
+          - "Test timestamp: {{ verify_timestamp }}"
+          - "Real user: {{ real_user}} ({{ real_user_uid }})"
+          - "Ansible_user: {{ ansible_user }}"
+
+    # ................................................................
+    # note this has to be loaded in each phase playbook!
+    - name: Load service role definitions
+      include_vars:
+        file: "{{ project_root }}/molecule/vars/services.yml"
+
+    # ................................................................
+    - name: Validate testing services
+      assert:
+        that:
+          - service in container_services.keys()
+        fail_msg: "Invalid service specified: {{ service }}"
+        success_msg: "Valid service: {{ service }}"
+      loop: "{{ testing_services }}"
+      loop_control:
+        loop_var: service
+
+    # ................................................................
+    - name: Get roles for selected services
+      set_fact:
+        roles_to_include: >-
+          {{
+            testing_services |
+            map('extract', container_services) |
+            map(attribute='roles') |
+            flatten |
+            list
+          }}
+
+    # ................................................................
+    - name: Debug role inclusion
+      debug:
+        msg:
+          - "Testing Services: {{ testing_services }}"
+          - "Roles to Include: {{ roles_to_include }}"
+        verbosity: 0
+
+    # ................................................................
+    # Enable loginctl linger for user so containers persist
+    - name: Enable loginctl linger for ansible_user
+      command: "loginctl enable-linger {{ ansible_user }}"
+      changed_when: false
+      become: true
+
+    # ................................................................
+    # Ensure user runtime directory and D-Bus session exist
+    - name: Check if user runtime directory exists
+      ansible.builtin.stat:
+        path: "/run/user/{{ real_user_uid }}"
+      register: runtime_dir_check
+
+    - name: Initialize user session if needed
+      when: not runtime_dir_check.stat.exists
+      block:
+        - name: Create user runtime directory
+          ansible.builtin.file:
+            path: "/run/user/{{ real_user_uid }}"
+            state: directory
+            mode: "0700"
+            owner: "{{ real_user }}"
+            group: "{{ real_user }}"
+          become: true
+
+    # ................................................................
+    # Same lifecycle as svc-manage.sh and the proxmox scenario: prepare, then present.
+    # Roles default to <role>_state=present; some (redis) self-prepare there, others
+    # (hashivault) require a prior prepare, so run it explicitly for every role.
+    # Roles handle privilege escalation internally via their own become directives.
+    - name: Set prepare state for each role
+      ansible.builtin.set_fact:
+        "{{ role_name }}_state": "prepare"
+      loop: "{{ roles_to_include }}"
+      loop_control:
+        loop_var: role_name
+
+    - name: Prepare roles to be tested
+      include_role:
+        name: "{{ project_root }}/roles/{{ role_name }}"
+      loop: "{{ roles_to_include }}"
+      loop_control:
+        loop_var: role_name
+        label: "Preparing role: {{ role_name }}"
+
+    - name: Set present state for each role
+      ansible.builtin.set_fact:
+        "{{ role_name }}_state": "present"
+      loop: "{{ roles_to_include }}"
+      loop_control:
+        loop_var: role_name
+
+    - name: Deploy roles to be tested
+      include_role:
+        name: "{{ project_root }}/roles/{{ role_name }}"
+      loop: "{{ roles_to_include }}"
+      loop_control:
+        loop_var: role_name
+        label: "Deploying role: {{ role_name }}"

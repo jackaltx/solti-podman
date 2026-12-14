@@ -28,12 +28,12 @@
         file: ../_base/tasks/prepare.yml
 
     - name: Set deployment success
-      set_fact:
+      ansible.builtin.set_fact:
         deployment_status: "success"
 
   rescue:
     - name: Capture prepare failure details
-      set_fact:
+      ansible.builtin.set_fact:
         deployment_status: "failed"
         deployment_error: "{{ ansible_failed_result.msg | default('Unknown error during prepare') }}"
         deployment_task: "{{ ansible_failed_task.name | default('Unknown task') }}"
@@ -67,12 +67,12 @@
       ansible.builtin.include_tasks: quadlet_rootless.yml
 
     - name: Set deployment success
-      set_fact:
+      ansible.builtin.set_fact:
         deployment_status: "success"
 
   rescue:
     - name: Capture deployment failure details
-      set_fact:
+      ansible.builtin.set_fact:
         deployment_status: "failed"
         deployment_error: "{{ ansible_failed_result.msg | default('Unknown error during deployment') }}"
         deployment_task: "{{ ansible_failed_task.name | default('Unknown task') }}"
@@ -92,12 +92,12 @@
         service_state: absent
 
     - name: Set deployment success
-      set_fact:
+      ansible.builtin.set_fact:
         deployment_status: "success"
 
   rescue:
     - name: Capture cleanup failure details
-      set_fact:
+      ansible.builtin.set_fact:
         deployment_status: "failed"
         deployment_error: "{{ ansible_failed_result.msg | default('Unknown error during cleanup') }}"
         deployment_task: "{{ ansible_failed_task.name | default('Unknown task') }}"
@@ -106,6 +106,12 @@
 # =======================================================================
 # MATRIX EVENT
 # =======================================================================
-- name: send matrix event
+- name: Send matrix event
   ansible.builtin.include_tasks:
     file: "../_base/tasks/matrix_event.yml"
+
+# rescue blocks above record the failure for the matrix event; re-raise it so the play fails
+- name: Fail if the requested state did not complete
+  ansible.builtin.fail:
+    msg: "{{ deployment_task | default('?') }}: {{ deployment_error | default('unknown error') }}"
+  when: deployment_status | default('success') == 'failed'

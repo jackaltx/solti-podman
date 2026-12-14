@@ -4,14 +4,14 @@
 
 - name: Verify gitea pod is running
   become: false
-  ansible.builtin.command: podman pod ps --filter "name=gitea" --format "{{'{{'}}.Status{{'}}'}}"
+  ansible.builtin.command: podman pod ps --filter "name=gitea" --format {% raw %}"{{.Status}}"{% endraw %}
   register: pod_status
   changed_when: false
   failed_when: "'Running' not in pod_status.stdout"
 
 - name: Verify gitea container is running
   become: false
-  ansible.builtin.command: podman ps --filter "pod=gitea" --filter "name=gitea-svc" --format "{{'{{'}}.Status{{'}}'}}"
+  ansible.builtin.command: podman ps --filter "pod=gitea" --filter "name=gitea-svc" --format {% raw %}"{{.Status}}"{% endraw %}
   register: container_status
   changed_when: false
   failed_when: container_status.stdout == ""
@@ -19,12 +19,12 @@
 - name: Wait for gitea HTTP service
   ansible.builtin.wait_for:
     host: 127.0.0.1
-    port: "{{gitea_port}}"
+    port: "{{ gitea_port }}"
     timeout: 60
 
 - name: Check gitea HTTP endpoint
   ansible.builtin.uri:
-    url: "http://127.0.0.1:{{gitea_port}}"
+    url: "http://127.0.0.1:{{ gitea_port }}"
     method: GET
     status_code: 200
   register: http_check
@@ -35,13 +35,13 @@
 - name: Verify gitea SSH service is listening
   ansible.builtin.wait_for:
     host: 127.0.0.1
-    port: "{{gitea_ssh_port}}"
+    port: "{{ gitea_ssh_port }}"
     timeout: 30
   when: gitea_enable_ssh | bool
 
 - name: Check gitea API endpoint (unauthenticated)
   ansible.builtin.uri:
-    url: "http://127.0.0.1:{{gitea_port}}/api/v1/version"
+    url: "http://127.0.0.1:{{ gitea_port }}/api/v1/version"
     method: GET
     status_code: [200, 403]
   register: api_check_unauth
@@ -52,11 +52,11 @@
 
 - name: Check gitea API endpoint (authenticated)
   ansible.builtin.uri:
-    url: "http://127.0.0.1:{{gitea_port}}/api/v1/version"
+    url: "http://127.0.0.1:{{ gitea_port }}/api/v1/version"
     method: GET
     status_code: [200, 401]
-    user: "{{gitea_admin_user}}"
-    password: "{{gitea_admin_password}}"
+    user: "{{ gitea_admin_user }}"
+    password: "{{ gitea_admin_password }}"
     force_basic_auth: true
   register: api_check
   retries: 3
@@ -67,12 +67,12 @@
 
 - name: Use unauthenticated result if API is open
   ansible.builtin.set_fact:
-    api_check: "{{api_check_unauth}}"
+    api_check: "{{ api_check_unauth }}"
   when: api_check_unauth.status == 200
 
 - name: Display gitea version
   ansible.builtin.debug:
-    msg: "Gitea version: {{api_check.json.version}}"
+    msg: "Gitea version: {{ api_check.json.version }}"
   when: api_check.json.version is defined
 
 - name: Check container logs for errors
@@ -83,7 +83,7 @@
 
 - name: Display recent logs
   ansible.builtin.debug:
-    msg: "{{container_logs.stdout_lines[-10:]}}"
+    msg: "{{ container_logs.stdout_lines[-10:] }}"
 
 - name: Verify gitea configuration
   become: false
@@ -101,17 +101,17 @@
 
 - name: Database status
   ansible.builtin.debug:
-    msg: "{{'Database initialized' if db_check.rc == 0 else 'Database will be created on first access'}}"
+    msg: "{{ 'Database initialized' if db_check.rc == 0 else 'Database will be created on first access' }}"
 
 - name: Display resource usage
   become: false
-  ansible.builtin.command: podman stats --no-stream --format "table {{'{{'}}.Name{{'}}'}}\t{{'{{'}}.CPUPerc{{'}}'}}\t{{'{{'}}.MemUsage{{'}}'}}" gitea-svc
+  ansible.builtin.command: podman stats --no-stream --format {% raw %}"table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"{% endraw %} gitea-svc
   register: stats
   changed_when: false
 
 - name: Show gitea stats
   ansible.builtin.debug:
-    msg: "{{stats.stdout_lines}}"
+    msg: "{{ stats.stdout_lines }}"
 
 - name: Verification summary
   ansible.builtin.debug:
@@ -119,10 +119,10 @@
       - "===================================="
       - "Gitea Verification Complete"
       - "===================================="
-      - "HTTP: http://127.0.0.1:{{gitea_port}}"
-      - "SSH: ssh://git@127.0.0.1:{{gitea_ssh_port}}"
-      - "Traefik: {{gitea_external_url}}"
-      - "Pod Status: {{pod_status.stdout}}"
+      - "HTTP: http://127.0.0.1:{{ gitea_port }}"
+      - "SSH: ssh://git@127.0.0.1:{{ gitea_ssh_port }}"
+      - "Traefik: {{ gitea_external_url }}"
+      - "Pod Status: {{ pod_status.stdout }}"
       - "===================================="
 
 # ...................................................................................

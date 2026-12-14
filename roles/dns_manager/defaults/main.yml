@@ -1,0 +1,42 @@
+---
+# DNS manager defaults
+# Provider-agnostic settings
+
+# DNS provider (currently only 'linode' supported)
+dns_manager_provider: linode
+
+# Default TTL for DNS records (seconds)
+dns_manager_ttl: 60
+
+# Target host for CNAME records (auto-detected from inventory_hostname)
+dns_manager_target_host: "{{ inventory_hostname }}.{{ domain }}"
+
+# Service state (managed by svc-manage.sh)
+dns_manager_state: present
+
+# DNS verification settings
+dns_manager_verify_timeout: 300  # Max seconds to wait for propagation
+dns_manager_verify_interval: 10  # Seconds between checks
+dns_manager_verify_nameservers:
+  - "1.1.1.1"
+  - "8.8.8.8"
+
+# Limit to records whose target is one of these inventory hosts.
+# Empty = every host in the inventory. Accepts a list or a comma string:
+#   -e dns_manager_hosts=myhost,myhost2
+dns_manager_hosts: []
+
+# remove with an empty dns_manager_hosts would delete every host's records;
+# it refuses unless this is set explicitly.
+dns_manager_remove_all: false
+
+# Debug logging
+dns_manager_debug: false
+
+# Linode API token. Public default reads the environment; a private inventory
+# can override it (e.g. a HashiVault lookup in group_vars/all.yml, since
+# svc-manage.sh always runs dns_manager against localhost).
+dns_manager_linode_token: "{{ lookup('env', 'LINODE_TOKEN', default='') }}"
+
+# Hide secret-bearing task output (suite-wide no_log standard)
+dns_manager_no_log: "{{ mylab_nolog | default(true) }}"

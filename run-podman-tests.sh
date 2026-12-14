@@ -2,6 +2,8 @@
 
 # Experiment to deploy a service in a test container (see testing-containers)
 
+cd "$(dirname "$(readlink -f "$0")")" || exit 1  # paths below are collection-relative
+
 # Source lab secrets if available (for LAB_TLD, etc.)
 if [ -f ~/.secrets/LabProvision ]; then
     source ~/.secrets/LabProvision
@@ -24,8 +26,7 @@ Options:
     -h, --help              Display this help and exit
     -s, --services SVCS    Specify services to test (comma-separated)
                            Default: redis,traefik
-                           Valid: redis, traefik, hashivault, elasticsearch,
-                                  minio, mattermost, grafana
+                           Valid: see molecule/vars/services.yml
     -n, --name NAME        Specify test name
                            Default: podman
     -p, --platform PLAT    Specify platform (uut-rocky9, uut-rocky10, or all)
@@ -34,7 +35,7 @@ Options:
                            uut-rocky10 = Rocky Linux 10
 
 Example:
-    ${0##*/} --services traefik,hashivault --platform uut-deb12
+    ${0##*/} --services traefik,hashivault --platform uut-rocky10
     ${0##*/} -s redis -p uut-rocky9
     ${0##*/} --services "traefik,hashivault" --name vault_test
 EOF
@@ -68,7 +69,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 # Validate services
-valid_services=("redis" "traefik" "hashivault" "elasticsearch" "minio" "mattermost" "grafana")
+valid_services=($(grep -oE '^  [a-z0-9_]+:' molecule/vars/services.yml | tr -d ' :'))  # single source: molecule/vars/services.yml
 IFS=',' read -ra SVCS_ARRAY <<< "$SERVICES"
 for svc in "${SVCS_ARRAY[@]}"; do
     found=0

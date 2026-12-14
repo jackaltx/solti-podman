@@ -23,7 +23,7 @@ This role deploys:
 ### 1. Prepare (one-time setup)
 
 ```bash
-./manage-svc.sh gitea prepare
+./svc-manage.sh gitea prepare
 ```
 
 Creates directories, applies SELinux contexts, and configures the system.
@@ -34,7 +34,7 @@ Creates directories, applies SELinux contexts, and configures the system.
 # Set admin password (required)
 export GITEA_ADMIN_PASSWORD="your-secure-password"
 
-./manage-svc.sh gitea deploy
+./svc-manage.sh gitea deploy
 ```
 
 Deploys and starts Gitea with SQLite database.
@@ -42,7 +42,7 @@ Deploys and starts Gitea with SQLite database.
 ### 3. Verify
 
 ```bash
-./svc-exec.sh gitea verify
+./svc-manage.sh gitea verify
 ```
 
 Runs 17 health checks including HTTP, SSH, and git operations.
@@ -54,7 +54,7 @@ Runs 17 health checks including HTTP, SSH, and git operations.
 - **SSH Clone**: `ssh://git@git.example.com:2222/username/repo.git`
 - **HTTPS Clone**: `https://git.example.com/username/repo.git`
 
-> **Note**: `manage-svc.sh` will prompt for your sudo password. This is required because containers create files with elevated ownership that your user cannot modify without privileges.
+> **Note**: `svc-manage.sh` will prompt for your sudo password. This is required because containers create files with elevated ownership that your user cannot modify without privileges.
 
 ## Configuration
 
@@ -160,10 +160,10 @@ podman logs --tail 50 gitea-svc
 
 ```bash
 # Preserve data
-./manage-svc.sh gitea remove
+./svc-manage.sh gitea remove
 
 # Delete all data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh gitea remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh gitea remove
 ```
 
 ## Verification
@@ -184,7 +184,7 @@ curl -I http://localhost:3001
 ssh -T -p 2222 git@localhost
 
 # Run verification tasks
-./svc-exec.sh gitea verify
+./svc-manage.sh gitea verify
 ```
 
 ### Git Operations
@@ -213,7 +213,7 @@ EOF
 
 ```bash
 # Check if new container image version is available
-./svc-exec.sh gitea check_upgrade
+./svc-manage.sh gitea check_upgrade
 ```
 
 **Output when updates available:**
@@ -254,13 +254,13 @@ podman exec gitea-svc sqlite3 /data/gitea/gitea.db ".backup /data/gitea/gitea-ba
 podman cp gitea-svc:/data/gitea/gitea-backup.db ~/gitea-backup-$(date +%Y%m%d).db
 
 # 2. Remove current deployment
-./manage-svc.sh gitea remove
+./svc-manage.sh gitea remove
 
 # 3. Redeploy with latest image
-./manage-svc.sh gitea deploy
+./svc-manage.sh gitea deploy
 
 # 4. Verify new version
-./svc-exec.sh gitea verify
+./svc-manage.sh gitea verify
 ```
 
 **Note**: Data in `~/gitea-data/` persists across upgrades.
@@ -275,10 +275,10 @@ When Traefik is deployed with `gitea_enable_tls: true`, the service automaticall
 
 ```bash
 source ~/.secrets/LabProvision
-./update-dns-auto.sh firefly
+./update-dns-auto.sh myhost
 ```
 
-This creates: `git.example.com` → `firefly.a0a0.org`
+This creates: `git.example.com` → `myhost.example.com`
 
 1. Access via HTTPS:
    - `https://git.example.com:8080` (web UI)
@@ -367,13 +367,13 @@ tar -czf gitea-repos-$(date +%Y%m%d).tar.gz ~/gitea-data/data/git/repositories/
 
 ```bash
 # Stop service
-./manage-svc.sh gitea remove
+./svc-manage.sh gitea remove
 
 # Restore data directory
 tar -xzf gitea-backup-20260116.tar.gz -C ~/
 
 # Redeploy
-./manage-svc.sh gitea deploy
+./svc-manage.sh gitea deploy
 ```
 
 ## Troubleshooting
@@ -475,18 +475,18 @@ curl -H "Host: git.example.com" http://localhost
 Deploy to remote hosts using specific inventory:
 
 ```bash
-# Add to inventory/podma.yml with unique service name
+# Add to inventory/myhost2.yml with unique service name
 gitea_svc:
   hosts:
-    podma:
-      gitea_svc_name: "gitea-podma"
+    myhost2:
+      gitea_svc_name: "gitea-myhost2"
   vars:
     gitea_http_port: 3000
     gitea_ssh_port: 2222
 
 # Deploy
-./manage-svc.sh -h podma -i inventory/podma.yml gitea prepare
-./manage-svc.sh -h podma -i inventory/podma.yml gitea deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml gitea prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml gitea deploy
 ```
 
 ## Architecture
@@ -517,7 +517,7 @@ This role follows the SOLTI container pattern:
 │ (SSL Termination)│
 └────────┬────────┘
          │
-    git.a0a0.org:8080
+    git.example.com:8080
 ```
 
 See [docs/Claude-new-quadlet.md](../docs/Claude-new-quadlet.md) for complete pattern documentation.
@@ -592,24 +592,24 @@ tar -czf gitea-repos-$(date +%Y%m%d).tar.gz ~/gitea-data/data/git/repositories/
 
 ```bash
 # Stop service
-./manage-svc.sh gitea remove
+./svc-manage.sh gitea remove
 
 # Restore data directory
 tar -xzf gitea-backup-20250106.tar.gz -C ~/
 
 # Redeploy
-./manage-svc.sh gitea deploy
+./svc-manage.sh gitea deploy
 ```
 
 ### Data Cleanup
 
 ```bash
 # Remove service but keep data (default)
-./manage-svc.sh gitea remove
+./svc-manage.sh gitea remove
 
 # Remove service AND data
 # Set in inventory.yml: gitea_delete_data: true
-./manage-svc.sh gitea remove
+./svc-manage.sh gitea remove
 ```
 
 ## Links
@@ -626,7 +626,7 @@ For issues specific to this role, check:
 
 1. Container logs: `podman logs gitea-svc`
 2. Systemd logs: `journalctl --user -u gitea-pod`
-3. Verification output: `./svc-exec.sh gitea verify`
+3. Verification output: `./svc-manage.sh gitea verify`
 
 For Gitea application issues, consult the [official documentation](https://docs.gitea.io/).
 

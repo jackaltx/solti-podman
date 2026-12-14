@@ -8,7 +8,7 @@
 
 - name: Validate state parameter
   ansible.builtin.fail:
-    msg: "elasticsearch_state must be one of: prepare, present, absent. Current value: {{elasticsearch_state}}"
+    msg: "elasticsearch_state must be one of: prepare, present, absent. Current value: {{ elasticsearch_state }}"
   when: elasticsearch_state not in ['prepare', 'present', 'absent']
 
 # =======================================================================
@@ -20,7 +20,7 @@
   block:
     - name: Check if already prepared
       ansible.builtin.stat:
-        path: "{{elasticsearch_data_dir}}"
+        path: "{{ elasticsearch_data_dir }}"
       register: data_dir_check
 
     - name: Debug data_dir status
@@ -29,7 +29,7 @@
 
     - name: Fail if already prepared
       ansible.builtin.fail:
-        msg: "elasticsearch appears to be already prepared. Directory {{elasticsearch_data_dir}} exists."
+        msg: "elasticsearch appears to be already prepared. Directory {{ elasticsearch_data_dir }} exists."
       when: data_dir_check.stat.exists
 
     # ............................................................
@@ -73,7 +73,7 @@
     # TODO  build quad_privileged
 
     - name: Configure systemd limits
-      include_tasks: configure-systemd-limits.yml
+      ansible.builtin.include_tasks: configure-systemd-limits.yml
 
 # =======================================================================
 # CLEANUP
@@ -92,6 +92,6 @@
 # =======================================================================
 # MATRIX EVENT
 # =======================================================================
-- name: send matrix event
+- name: Send matrix event
   ansible.builtin.include_tasks:
     file: "../_base/tasks/matrix_event.yml"

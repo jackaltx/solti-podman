@@ -3,13 +3,9 @@
 # Host-specific overrides (redis_svc_name) remain in inventory files
 
 debug_level: warn
-redis_data_dir: "{{ lookup('env', 'HOME') }}/redis-data"
-# Credentials from HashiVault — path: kv/infrastructure/<inventory_hostname>/redis
-redis_password: "{{ lookup('community.hashi_vault.hashi_vault',
-    'kv/data/infrastructure/' + inventory_hostname + '/redis',
-    auth_method='token',
-    token=lookup('env', 'VAULT_TOKEN'),
-    url=lookup('env', 'VAULT_ADDR')).password }}"
+# Credentials: role defaults read env vars (see roles/redis/defaults/main.yml).
+# A private inventory can override them, e.g. from HashiVault
+# kv/infrastructure/<host>/redis.
 
 test_key: "test:ansible"
 test_value: "Verification-{{ lookup('pipe', 'date +%s') }}"

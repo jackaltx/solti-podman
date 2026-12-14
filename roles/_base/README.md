@@ -239,8 +239,8 @@ service_properties:
 This README is for **developers working on SOLTI container roles**. Users deploying services should:
 
 - **NOT** interact with `_base` directly
-- Read individual service READMEs (roles/redis/README.md, roles/mattermost/README.md, etc.)
-- Use management scripts (manage-svc.sh, svc-exec.sh)
+- Read individual service READMEs (roles/redis/README.md, roles/elasticsearch/README.md, etc.)
+- Use management scripts (svc-manage.sh, svc-manage.sh)
 
 ## See Also
 
@@ -258,7 +258,7 @@ This README is for **developers working on SOLTI container roles**. Users deploy
 
 **Keep in service role when**:
 
-- Service-specific logic (PostgreSQL for Mattermost, not all services)
+- Service-specific logic (e.g. database sidecars, not all services)
 - Unique configuration patterns
 - One-off requirements
 

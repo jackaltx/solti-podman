@@ -1,0 +1,7 @@
+---
+# Shared variables for rustfs_svc group
+# Host-specific overrides (rustfs_svc_name, rustfs_console_svc_name) remain in inventory files
+
+# Credentials: role defaults read env vars (see roles/rustfs/defaults/main.yml).
+# A private inventory can override them, e.g. from HashiVault
+# kv/infrastructure/<host>/rustfs.

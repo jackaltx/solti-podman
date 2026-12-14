@@ -3,8 +3,9 @@
 
 # User detection (immune to become)
 real_user: "{{ ansible_user }}"
-real_user_dir: "{{ ('~' + ansible_user) | expanduser }}"
-real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_facts.getent_passwd is defined else lookup('pipe', 'id -u ' + ansible_user) }}"
+real_user_dir: "{{ ansible_facts.getent_passwd[ansible_user][4] if ansible_user in (ansible_facts.getent_passwd | default({})) else '/home/' + ansible_user }}"  # target-side home (getent), never controller-side ~ expansion
+real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_user in (ansible_facts.getent_passwd | default({})) else lookup('pipe', 'id -u ' + ansible_user)
+  }}"
 
 # Container images
 mongodb_image: "docker.io/library/mongo:7.0"
@@ -15,7 +16,7 @@ mongodb_data_dir: "{{ real_user_dir }}/mongodb-data"
 
 # Network ports
 mongodb_port: 27017
-mongodb_gui_port: 8081
+mongodb_gui_port: 8082  # host port; 8081 is redis_gui_port
 
 # MongoDB credentials
 mongodb_root_username: "{{ lookup('env', 'MONGODB_ROOT_USERNAME', default='admin') }}"
@@ -37,16 +38,16 @@ service_properties:
     - "mongodb.pod"
   data_dir: "{{ mongodb_data_dir }}"
   config_dir: "config"
-  delete_data: "{{ lookup('env', 'DELETE_DATA') | default(false) | bool }}"
+  delete_data: "{{ mongodb_delete_data | default(lookup('env', 'DELETE_DATA') | default(false, true)) | bool }}"  # inventory/playbook var, else DELETE_DATA env
   delete_images: "{{ lookup('env', 'DELETE_IMAGES') | default(false) | bool }}"
   container_images:
     - "{{ mongodb_image }}"
     - "{{ mongodb_express_image }}"
   dirs:
-    - {path: "", mode: "0755"}
-    - {path: "config", mode: "0755"}
-    - {path: "data", mode: "0755"}
-    - {path: "logs", mode: "0755"}
+    - { path: "", mode: "0755" }
+    - { path: "config", mode: "0755" }
+    - { path: "data", mode: "0755" }
+    - { path: "logs", mode: "0755" }
   ports:
     - "127.0.0.1:{{ mongodb_port }}:27017"
     - "127.0.0.1:{{ mongodb_gui_port }}:8081"
@@ -57,3 +58,13 @@ service_properties:
 
 # State management
 mongodb_state: present
+
+# verify.yml test data (override in inventory if needed)
+test_collection: "test_ansible"
+
+# Container network (shared; prod value comes from inventory group_vars/all.yml)
+service_network: "ct-net"
+service_dns_servers:
+  - "1.1.1.1"
+  - "8.8.8.8"
+service_dns_search: "example.com"

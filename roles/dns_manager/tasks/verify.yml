@@ -1,0 +1,121 @@
+---
+# DNS Manager - Verify
+#
+# Two separate questions, two sources of truth:
+#   1. Does the record exist and point at the right host?   → Linode API (authoritative)
+#   2. Can the public see it yet?                            → dig @dns_manager_verify_nameservers[0]
+#
+# Fails only on (1): a record missing or wrong in the API. (2) is informational —
+# Linode publishes zone changes on a schedule and resolvers cache, so public DNS lags
+# the API by minutes in both directions.
+
+- name: Discover service DNS records
+  ansible.builtin.include_tasks: discover.yml
+
+- name: Display services to verify
+  ansible.builtin.debug:
+    msg: "Verifying DNS for {{ all_dns_records | length }} unique services on: {{ _dns_manager_hosts | join(', ') if _dns_manager_hosts else 'ALL hosts' }}"
+
+############################################################################
+# 1. Authoritative state: Linode API
+#
+- name: Get record info from Linode API
+  linode.cloud.domain_record_info:
+    api_token: "{{ dns_manager_linode_token }}"
+    domain: "{{ domain }}"
+    name: "{{ item.service_name }}"
+  loop: "{{ all_dns_records }}"
+  loop_control:
+    label: "{{ item.service_name }}.{{ domain }}"
+  register: dns_info_results
+  run_once: true
+  no_log: "{{ dns_manager_no_log }}"
+
+- name: Show raw Linode record info
+  ansible.builtin.debug:
+    var: dns_info_results
+  when: dns_manager_debug | bool
+
+############################################################################
+# 2. Public view: resolver query
+#
+- name: Query public DNS for each service CNAME
+  ansible.builtin.command:
+    cmd: "dig +short {{ item.service_name }}.{{ domain }} CNAME @{{ dns_manager_verify_nameservers[0] }}"
+  loop: "{{ all_dns_records }}"
+  loop_control:
+    label: "{{ item.service_name }}.{{ domain }}"
+  register: dns_queries
+  changed_when: false
+  failed_when: false
+
+############################################################################
+# Combine: one status row per expected record
+#
+- name: Build per-record status
+  ansible.builtin.set_fact:
+    dns_status: >-
+      {%- set ns = namespace(rows=[]) -%}
+      {%- for api in dns_info_results.results -%}
+        {%- set exp = api.item -%}
+        {%- set want = exp.target_host ~ '.' ~ domain -%}
+        {%- set cnames = api.record | default([]) | selectattr('type', 'equalto', 'CNAME') | list -%}
+        {%- set targets = cnames | map(attribute='target') | map('regex_replace', '\\.$', '') | list -%}
+        {%- if targets | length == 0 -%}
+          {%- set api_state = 'missing' -%}
+        {%- elif want in targets -%}
+          {%- set api_state = 'ok' -%}
+        {%- else -%}
+          {%- set api_state = 'wrong' -%}
+        {%- endif -%}
+        {%- set dig = (dns_queries.results | selectattr('item.service_name', 'equalto', exp.service_name) | first).stdout | default('') | regex_replace('\\.$', '')
+      -%}
+        {%- set ns.rows = ns.rows + [{
+              'name': exp.service_name ~ '.' ~ domain,
+              'want': want,
+              'api': api_state,
+              'api_target': targets | join(','),
+              'public': 'ok' if dig == want else ('none' if dig == '' else 'other'),
+              'public_target': dig }] -%}
+      {%- endfor -%}
+      {{ ns.rows }}
+
+- name: Summarise
+  ansible.builtin.set_fact:
+    dns_verification:
+      total: "{{ dns_status | length }}"
+      api_ok: "{{ dns_status | selectattr('api', 'equalto', 'ok') | list | length }}"
+      api_missing: "{{ dns_status | selectattr('api', 'equalto', 'missing') | list | length }}"
+      api_wrong: "{{ dns_status | selectattr('api', 'equalto', 'wrong') | list | length }}"
+      public_ok: "{{ dns_status | selectattr('public', 'equalto', 'ok') | list | length }}"
+      public_lagging: "{{ dns_status | selectattr('api', 'equalto', 'ok') | rejectattr('public', 'equalto', 'ok') | list | length }}"
+
+############################################################################
+# Report
+#
+- name: Display verification summary
+  ansible.builtin.debug:
+    msg:
+      - "DNS Verification ({{ domain }}):"
+      - "  Records expected:         {{ dns_verification.total }}"
+      - "  Linode API  ok:           {{ dns_verification.api_ok }}"
+      - "              missing:      {{ dns_verification.api_missing }}"
+      - "              wrong target: {{ dns_verification.api_wrong }}"
+      - "  Public DNS  resolving:    {{ dns_verification.public_ok }}  (via {{ dns_manager_verify_nameservers[0] }})"
+      - "              not yet:      {{ dns_verification.public_lagging }}  (in API, not yet public — normal for a few minutes)"
+
+- name: Display details for each service
+  ansible.builtin.debug:
+    msg: >-
+      {{ item.name }}: API={{ item.api | upper }}{{ ' (' ~ item.api_target ~ ')' if item.api == 'wrong' else '' }}
+      public={{ item.public }}{{ ' (' ~ item.public_target ~ ')' if item.public == 'other' else '' }}
+  loop: "{{ dns_status }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Fail if records are missing or wrong in the Linode API
+  ansible.builtin.fail:
+    msg: >-
+      {{ dns_verification.api_missing }} missing and {{ dns_verification.api_wrong }} wrong record(s) in the
+      Linode API. Run: ./svc-manage.sh dns_manager deploy{{ ' -e dns_manager_hosts=' ~ (_dns_manager_hosts | join(',')) if _dns_manager_hosts else '' }}
+  when: (dns_verification.api_missing | int) + (dns_verification.api_wrong | int) > 0

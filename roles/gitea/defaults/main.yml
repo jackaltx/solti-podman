@@ -2,8 +2,9 @@
 # Gitea service configuration
 # User detection (immune to become)
 real_user: "{{ ansible_user }}"
-real_user_dir: "{{ ('~' + ansible_user) | expanduser }}"
-real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_facts.getent_passwd is defined else lookup('pipe', 'id -u ' + ansible_user) }}"
+real_user_dir: "{{ ansible_facts.getent_passwd[ansible_user][4] if ansible_user in (ansible_facts.getent_passwd | default({})) else '/home/' + ansible_user }}"  # target-side home (getent), never controller-side ~ expansion
+real_user_uid: "{{ ansible_facts.getent_passwd[ansible_user][1] if ansible_user in (ansible_facts.getent_passwd | default({})) else lookup('pipe', 'id -u ' + ansible_user)
+  }}"
 
 # SQLite-based single container deployment
 
@@ -17,22 +18,22 @@ gitea_data_dir: "{{ real_user_dir }}/gitea-data"
 
 # Admin credentials
 gitea_admin_user: "gitea_admin"
-gitea_admin_password: "{{lookup('env', 'GITEA_ADMIN_PASSWORD', default='changeme')}}"
-gitea_admin_email: "admin@{{domain}}" # noqa yaml[line-length]
+gitea_admin_password: "{{ lookup('env', 'GITEA_ADMIN_PASSWORD', default='changeme') }}"
+gitea_admin_email: "admin@{{ domain }}" # noqa yaml[line-length]
 
 # Service naming and URL construction
 gitea_svc_name: "gitea" # Override per host in inventory
-gitea_fqdn: "{{gitea_svc_name}}.{{domain}}"
+gitea_fqdn: "{{ gitea_svc_name }}.{{ domain }}"
 gitea_external_port: 8080 # Port users access through Traefik
-gitea_external_url: "https://{{gitea_fqdn}}:{{gitea_external_port}}"
+gitea_external_url: "https://{{ gitea_fqdn }}:{{ gitea_external_port }}"
 
 # Traefik integration
 gitea_enable_traefik: true
 
 # Application settings
 gitea_app_name: "Gitea"
-gitea_domain: "{{gitea_fqdn}}" # For backward compatibility
-gitea_root_url: "{{gitea_external_url}}"
+gitea_domain: "{{ gitea_fqdn }}" # For backward compatibility
+gitea_root_url: "{{ gitea_external_url }}"
 gitea_disable_registration: false
 gitea_require_signin: true
 
@@ -54,11 +55,11 @@ service_properties:
   quadlets:
     - "gitea-svc.container"
     - "gitea.pod"
-  data_dir: "{{gitea_data_dir}}"
+  data_dir: "{{ gitea_data_dir }}"
   config_dir: "config"
-  delete_data: "{{lookup('env', 'DELETE_DATA') | default(false) | bool}}"
-  delete_images: "{{lookup('env', 'DELETE_IMAGES') | default(false) | bool}}"
-  container_image: "{{gitea_image}}"
+  delete_data: "{{ gitea_delete_data | default(lookup('env', 'DELETE_DATA') | default(false, true)) | bool }}"  # inventory/playbook var, else DELETE_DATA env
+  delete_images: "{{ lookup('env', 'DELETE_IMAGES') | default(false) | bool }}"
+  container_image: "{{ gitea_image }}"
   dirs:
     - { path: "", mode: "0755" }
     - { path: "config", mode: "0755" }
@@ -67,3 +68,10 @@ service_properties:
     - { path: "data/gitea/conf", mode: "0755" }
     - { path: "data/git", mode: "0755" }
     - { path: "logs", mode: "0755" }
+
+# Container network (shared; prod value comes from inventory group_vars/all.yml)
+service_network: "ct-net"
+service_dns_servers:
+  - "1.1.1.1"
+  - "8.8.8.8"
+service_dns_search: "example.com"

@@ -3,7 +3,7 @@
 - name: Ensure required directories exist
   become: false
   ansible.builtin.file:
-    path: "{{real_user_dir}}/{{dir_item}}"
+    path: "{{ real_user_dir }}/{{ dir_item }}"
     state: directory
     mode: "0750"
   loop:
@@ -18,7 +18,7 @@
   become: false
   ansible.builtin.template:
     src: grafana.env.j2
-    dest: "{{real_user_dir}}/.config/containers/systemd/env/grafana.env"
+    dest: "{{ real_user_dir }}/.config/containers/systemd/env/grafana.env"
     mode: "0600"
 
 # ..................................................................................
@@ -27,12 +27,12 @@
   containers.podman.podman_pod:
     name: grafana
     state: quadlet
-    dns: "{{service_dns_servers}}"
-    dns_search: "{{service_dns_search}}"
-    network: "{{service_network}}"
-    quadlet_dir: "{{real_user_dir}}/.config/containers/systemd"
+    dns: "{{ service_dns_servers }}"
+    dns_search: "{{ service_dns_search }}"
+    network: "{{ service_network }}"
+    quadlet_dir: "{{ real_user_dir }}/.config/containers/systemd"
     ports:
-      - "127.0.0.1:{{grafana_port}}:3000"
+      - "127.0.0.1:{{ grafana_port }}:3000"
     quadlet_options:
       - |
         [Service]
@@ -47,28 +47,28 @@
   containers.podman.podman_container:
     name: grafana-svc
     pod: grafana.pod
-    image: "{{grafana_image}}"
+    image: "{{ grafana_image }}"
     state: quadlet
-    quadlet_dir: "{{real_user_dir}}/.config/containers/systemd"
+    quadlet_dir: "{{ real_user_dir }}/.config/containers/systemd"
     volume:
-      - "{{grafana_data_dir}}/config/grafana.ini:/etc/grafana/grafana.ini:Z,U,ro"
-      - "{{grafana_data_dir}}/data:/var/lib/grafana:Z,U"
-      - "{{grafana_data_dir}}/logs:/var/log/grafana:Z,U"
-      - "{{grafana_data_dir}}/plugins:/var/lib/grafana/plugins:Z,U"
-      - "{{grafana_data_dir}}/provisioning:/etc/grafana/provisioning:Z,U,ro"
+      - "{{ grafana_data_dir }}/config/grafana.ini:/etc/grafana/grafana.ini:Z,U,ro"
+      - "{{ grafana_data_dir }}/data:/var/lib/grafana:Z,U"
+      - "{{ grafana_data_dir }}/logs:/var/log/grafana:Z,U"
+      - "{{ grafana_data_dir }}/plugins:/var/lib/grafana/plugins:Z,U"
+      - "{{ grafana_data_dir }}/provisioning:/etc/grafana/provisioning:Z,U,ro"
     env:
-      GF_SECURITY_ADMIN_USER: "{{grafana_admin_user}}"
-      GF_SECURITY_ADMIN_PASSWORD: "{{grafana_admin_password}}"
+      GF_SECURITY_ADMIN_USER: "{{ grafana_admin_user }}"
+      GF_SECURITY_ADMIN_PASSWORD: "{{ grafana_admin_password }}"
       GF_INSTALL_PLUGINS: ""
     label:
-      traefik.enable: "{{grafana_enable_traefik | lower}}"
-      traefik.http.routers.grafana.rule: "Host(`{{grafana_fqdn}}`)"
+      traefik.enable: "{{ grafana_enable_traefik | lower }}"
+      traefik.http.routers.grafana.rule: "Host(`{{ grafana_fqdn }}`)"
       traefik.http.routers.grafana.entrypoints: "websecure"
       traefik.http.routers.grafana.service: "grafana"
       traefik.http.services.grafana.loadbalancer.server.port: "3000"
       traefik.http.routers.grafana.middlewares: "secHeaders@file"
     quadlet_options:
-      - "EnvironmentFile={{real_user_dir}}/.config/containers/systemd/env/grafana.env"
+      - "EnvironmentFile={{ real_user_dir }}/.config/containers/systemd/env/grafana.env"
       - |
         [Unit]
         Description=Grafana Container
@@ -88,17 +88,33 @@
     timeout: 10
 
 # .......................................................................................
-- name: reload systemd user daemon
+- name: Reload systemd user daemon
   ansible.builtin.shell: |
-    export XDG_RUNTIME_DIR=/run/user/{{real_user_uid}}
+    export XDG_RUNTIME_DIR=/run/user/{{ real_user_uid }}
     systemctl --user daemon-reload
   become: false
   changed_when: false
 
 # .......................................................................................
+# Opt-in pre-pull (molecule sets solti_prepull_images): see _base/tasks/pull_images.yml
+- name: Pull images before start (solti_prepull_images)
+  ansible.builtin.include_tasks: "{{ role_path }}/../_base/tasks/pull_images.yml"
+  when: solti_prepull_images | default(false) | bool
+
 - name: Start rootless pod with systemd
   ansible.builtin.shell: |
-    export XDG_RUNTIME_DIR=/run/user/{{real_user_uid}}
-    systemctl --user start {{service_properties.name}}
+    export XDG_RUNTIME_DIR=/run/user/{{ real_user_uid }}
+    systemctl --user start {{ service_properties.name }}
   become: false
   changed_when: true
+
+# ....................................................................................
+# HTTP, not TCP: the pod's infra container binds the port before grafana-svc is up.
+- name: Wait for Grafana to be ready
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ grafana_port }}/api/health"
+    status_code: 200
+  register: grafana_ready
+  retries: 60
+  delay: 5
+  until: grafana_ready.status == 200

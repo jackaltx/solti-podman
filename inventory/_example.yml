@@ -63,26 +63,21 @@ all:
         #       hashivault_svc_name: "vault-myhostname"
         #       hashivault_alt_svc_name: "hashivault-myhostname"
 
-        # minio_svc:
-        #   hosts:
-        #     myhostname:
-        #       minio_api_svc_name: "s3-myhostname"
-        #       minio_console_svc_name: "minio-myhostname"
-
         # grafana_svc:
         #   hosts:
         #     myhostname:
         #       grafana_svc_name: "grafana-myhostname"
 
+        # rustfs_svc:
+        #   hosts:
+        #     myhostname:
+        #       rustfs_svc_name: "s3-myhostname"
+        #       rustfs_console_svc_name: "rustfs-myhostname"
+
         # influxdb3_svc:
         #   hosts:
         #     myhostname:
         #       influxdb3_svc_name: "influxdb3-myhostname"
-
-        # mattermost_svc:
-        #   hosts:
-        #     myhostname:
-        #       mattermost_svc_name: "mm-myhostname"
 
         # gitea_svc:
         #   hosts:
@@ -98,8 +93,3 @@ all:
         #   hosts:
         #     myhostname:
         #       obsidian_svc_name: "obsidian-myhostname"
-
-        # conduit_svc:
-        #   hosts:
-        #     myhostname:
-        #       conduit_svc_name: "conduit-myhostname"

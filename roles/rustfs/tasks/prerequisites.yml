@@ -1,0 +1,9 @@
+---
+- name: Verify credentials are set
+  ansible.builtin.assert:
+    that:
+      - rustfs_access_key | length > 0
+      - rustfs_secret_key | length >= 8
+    fail_msg: "rustfs_access_key must be set and rustfs_secret_key at least 8 characters"
+    quiet: true
+  no_log: "{{ rustfs_no_log }}"

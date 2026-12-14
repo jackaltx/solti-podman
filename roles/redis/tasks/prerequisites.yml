@@ -12,7 +12,7 @@
 #
 
 - name: Verify prerequisite variables
-  assert:
+  ansible.builtin.assert:
     that:
       - redis_password != "changeme"
       - redis_data_dir is defined
@@ -23,12 +23,12 @@
 # Get container user mapping first
 - name: Get directory ownership
   ansible.builtin.stat:
-    path: "{{redis_data_dir}}/config"
+    path: "{{ redis_data_dir }}/config"
   register: dir_info
 
 - name: Debug ownership
   ansible.builtin.debug:
-    msg: "uid: {{dir_info.stat.uid}}, gid: {{dir_info.stat.gid}}"
+    msg: "uid: {{ dir_info.stat.uid }}, gid: {{ dir_info.stat.gid }}"
   when: dir_info.stat.exists
 
 # .....................................................................................
@@ -37,7 +37,7 @@
   become: false
   ansible.builtin.template:
     src: redis.conf.j2
-    dest: "{{redis_data_dir}}/config/redis.conf"
+    dest: "{{ redis_data_dir }}/config/redis.conf"
     mode: "0644"
     # owner/group removed - file created as ansible_user automatically
   notify: restart redis
@@ -50,7 +50,7 @@
     # Configure system settings for Redis
     # Note: This will fail in containers, which is expected and safe
     - name: Configure memory overcommit
-      sysctl:
+      ansible.posix.sysctl:
         name: vm.overcommit_memory
         value: "1"
         sysctl_set: true
@@ -63,12 +63,12 @@
       when: ansible_facts.os_family == "RedHat" and ansible_facts.selinux.status == "enabled"
       block:
         - name: Set SELinux context for Redis directories
-          ansible.builtin.sefcontext:
-            target: "{{redis_data_dir}}(/.*)?"
+          community.general.sefcontext:
+            target: "{{ redis_data_dir }}(/.*)?"
             setype: container_file_t
             state: present
 
         - name: Apply SELinux context
-          ansible.builtin.command: restorecon -R -v "{{redis_data_dir}}"
+          ansible.builtin.command: restorecon -R -v "{{ redis_data_dir }}"
           register: restorecon_result
           changed_when: restorecon_result.rc == 0

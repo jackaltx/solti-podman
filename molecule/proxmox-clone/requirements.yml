@@ -1,0 +1,7 @@
+---
+# Test-only dependencies for the proxmox-clone scenario (not collection dependencies).
+collections:
+  - name: jackaltx.solti_platforms # clone_latest_template; local symlink on the dev machine
+  - name: containers.podman
+  - name: ansible.posix
+  - name: community.general

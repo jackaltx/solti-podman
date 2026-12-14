@@ -26,7 +26,7 @@ This role deploys [Obsidian](https://obsidian.md) using the [LinuxServer.io](htt
 ### 1. Prepare System (One-time)
 
 ```bash
-./manage-svc.sh obsidian prepare
+./svc-manage.sh obsidian prepare
 ```
 
 This creates:
@@ -37,7 +37,7 @@ This creates:
 ### 2. Deploy Service
 
 ```bash
-./manage-svc.sh obsidian deploy
+./svc-manage.sh obsidian deploy
 ```
 
 This:
@@ -57,10 +57,10 @@ Your vaults are stored in: `~/obsidian-data/vaults/`
 
 ```bash
 # Preserve data
-./manage-svc.sh obsidian remove
+./svc-manage.sh obsidian remove
 
 # Remove everything including data
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh obsidian remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh obsidian remove
 ```
 
 ## Configuration
@@ -72,7 +72,7 @@ Configure in `inventory/localhost.yml`:
 ```yaml
 obsidian_svc:
   hosts:
-    firefly:
+    myhost:
       obsidian_svc_name: "obsidian"
   vars:
     # Data directory
@@ -146,10 +146,10 @@ podman logs --tail 50 obsidian-svc
 
 ```bash
 # Preserve data
-./manage-svc.sh obsidian remove
+./svc-manage.sh obsidian remove
 
 # Delete all data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh obsidian remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh obsidian remove
 ```
 
 ## Verification
@@ -167,7 +167,7 @@ podman logs obsidian-svc
 curl -I http://127.0.0.1:3010
 
 # Run verification tasks
-./svc-exec.sh obsidian verify
+./svc-manage.sh obsidian verify
 ```
 
 ## Upgrade Management
@@ -176,19 +176,19 @@ curl -I http://127.0.0.1:3010
 
 ```bash
 # Check if new container image version is available
-./svc-exec.sh obsidian check_upgrade
+./svc-manage.sh obsidian check_upgrade
 ```
 
 **Output when updates available:**
 
 ```text
 TASK [obsidian : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "obsidian-svc:UPDATE AVAILABLE - Current: 6b0aeac82a38 | Latest: 8f9d2e4a3b1c"
 }
 
 TASK [obsidian : Summary of upgrade status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "UPDATES AVAILABLE for: obsidian-svc"
 }
 ```
@@ -197,12 +197,12 @@ ok: [firefly] => {
 
 ```text
 TASK [obsidian : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "obsidian-svc:Up to date (6b0aeac82a38)"
 }
 
 TASK [obsidian : Summary of upgrade status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "All containers up to date"
 }
 ```
@@ -213,13 +213,13 @@ When updates are available:
 
 ```bash
 # 1. Remove current deployment
-./manage-svc.sh obsidian remove
+./svc-manage.sh obsidian remove
 
 # 2. Redeploy with latest image
-./manage-svc.sh obsidian deploy
+./svc-manage.sh obsidian deploy
 
 # 3. Verify new version
-./svc-exec.sh obsidian verify
+./svc-manage.sh obsidian verify
 ```
 
 **Note**: Data in `~/obsidian-data/vaults/` persists across upgrades.
@@ -234,13 +234,13 @@ When Traefik is deployed with `obsidian_enable_traefik: true`, the service autom
 
 ```bash
 source ~/.secrets/LabProvision
-./update-dns-auto.sh firefly
+./update-dns-auto.sh myhost
 ```
 
-This creates: `obsidian.a0a0.org` → `firefly.a0a0.org`
+This creates: `obsidian.example.com` → `myhost.example.com`
 
 2. Access via HTTPS:
-   - <https://obsidian.a0a0.org:8080>
+   - <https://obsidian.example.com:8080>
 
 ## Advanced Usage
 
@@ -311,7 +311,7 @@ podman network inspect ct-net
 Re-run prepare step to fix SELinux contexts and permissions:
 
 ```bash
-./manage-svc.sh obsidian prepare
+./svc-manage.sh obsidian prepare
 ```
 
 ### Browser Performance Issues
@@ -328,18 +328,18 @@ shm_size: "2gb"  # Increase from default 1gb
 Deploy to remote hosts using specific inventory:
 
 ```bash
-# Add to inventory/podma.yml with unique service name
+# Add to inventory/myhost2.yml with unique service name
 obsidian_svc:
   hosts:
-    podma:
-      obsidian_svc_name: "obsidian-podma"
+    myhost2:
+      obsidian_svc_name: "obsidian-myhost2"
   vars:
     obsidian_port: 3002  # Avoid port conflicts
     obsidian_https_port: 3003
 
 # Deploy
-./manage-svc.sh -h podma -i inventory/podma.yml obsidian prepare
-./manage-svc.sh -h podma -i inventory/podma.yml obsidian deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml obsidian prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml obsidian deploy
 ```
 
 ## Architecture
@@ -375,6 +375,6 @@ For issues specific to this role, check:
 
 1. Container logs: `podman logs obsidian-svc`
 2. Systemd logs: `journalctl --user -u obsidian-pod`
-3. Verification output: `./svc-exec.sh obsidian verify`
+3. Verification output: `./svc-manage.sh obsidian verify`
 
 For Obsidian application issues, consult the [official documentation](https://help.obsidian.md/).

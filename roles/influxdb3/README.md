@@ -32,7 +32,7 @@ This role deploys:
 ### 1. Prepare (one-time setup)
 
 ```bash
-./manage-svc.sh influxdb3 prepare
+./svc-manage.sh influxdb3 prepare
 ```
 
 Creates directories (`~/influxdb3-data/config/`, `data/`, `plugins/`), applies SELinux contexts, and configures the system.
@@ -40,7 +40,7 @@ Creates directories (`~/influxdb3-data/config/`, `data/`, `plugins/`), applies S
 ### 2. Deploy
 
 ```bash
-./manage-svc.sh influxdb3 deploy
+./svc-manage.sh influxdb3 deploy
 ```
 
 Deploys container, creates operator (admin) token, saves to `~/.secrets/influxdb3-secrets/admin-token.json`, and runs health checks.
@@ -48,7 +48,7 @@ Deploys container, creates operator (admin) token, saves to `~/.secrets/influxdb
 ### 3. Configure
 
 ```bash
-./svc-exec.sh influxdb3 configure
+./svc-manage.sh influxdb3 configure
 ```
 
 Creates databases and resource tokens from inventory definitions. Saves tokens to `./data/influxdb3-tokens-<hostname>.yml`.
@@ -56,7 +56,7 @@ Creates databases and resource tokens from inventory definitions. Saves tokens t
 ### 4. Verify
 
 ```bash
-./svc-exec.sh influxdb3 verify
+./svc-manage.sh influxdb3 verify
 ```
 
 Runs health checks, tests database creation, and validates write/query operations.
@@ -65,7 +65,7 @@ Runs health checks, tests database creation, and validates write/query operation
 
 - **Local HTTP API**: `http://127.0.0.1:8087`
 - **Health endpoint**: `http://127.0.0.1:8087/health`
-- **With Traefik SSL**: `https://influxdb3.a0a0.org:8080`
+- **With Traefik SSL**: `https://influxdb3.example.com:8080`
 - **v3 Write API**: `http://127.0.0.1:8087/api/v3/write?db=DATABASE`
 - **v3 Query API**: `http://127.0.0.1:8087/api/v3/query?db=DATABASE&q=QUERY`
 
@@ -76,7 +76,7 @@ Runs health checks, tests database creation, and validates write/query operation
 ```yaml
 influxdb3_svc:
   hosts:
-    firefly:
+    myhost:
   vars:
     influxdb3_port: 8087                    # Host port (configurable)
     influxdb3_data_dir: "~/influxdb3-data"  # Data directory
@@ -173,10 +173,10 @@ podman logs --tail 50 influxdb3-svc
 
 ```bash
 # Preserve data
-./manage-svc.sh influxdb3 remove
+./svc-manage.sh influxdb3 remove
 
 # Delete all data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh influxdb3 remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh influxdb3 remove
 ```
 
 **Warning**: `DELETE_DATA=true` permanently destroys all databases, tokens, and time-series data.
@@ -199,7 +199,7 @@ curl http://127.0.0.1:8087/health
 cat ~/.secrets/influxdb3-secrets/admin-token.json | jq .
 
 # Run verification tasks
-./svc-exec.sh influxdb3 verify
+./svc-manage.sh influxdb3 verify
 ```
 
 ### Data Operations
@@ -243,19 +243,19 @@ du -sh ~/influxdb3-data/data/
 
 ```bash
 # Check if new container image version is available
-./svc-exec.sh influxdb3 check_upgrade
+./svc-manage.sh influxdb3 check_upgrade
 ```
 
 **Output when updates available:**
 
 ```text
 TASK [influxdb3 : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "influxdb3-svc:UPDATE AVAILABLE - Current: abc123 | Latest: def456"
 }
 
 TASK [influxdb3 : Summary of upgrade status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "UPDATES AVAILABLE for: influxdb3-svc"
 }
 ```
@@ -264,12 +264,12 @@ ok: [firefly] => {
 
 ```text
 TASK [influxdb3 : Display container status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "influxdb3-svc:Up to date (abc123)"
 }
 
 TASK [influxdb3 : Summary of upgrade status]
-ok: [firefly] => {
+ok: [myhost] => {
     "msg": "All containers up to date"
 }
 ```
@@ -280,16 +280,16 @@ When updates are available:
 
 ```bash
 # 1. Remove current deployment
-./manage-svc.sh influxdb3 remove
+./svc-manage.sh influxdb3 remove
 
 # 2. Redeploy with latest image
-./manage-svc.sh influxdb3 deploy
+./svc-manage.sh influxdb3 deploy
 
 # 3. Reconfigure (databases and tokens)
-./svc-exec.sh influxdb3 configure
+./svc-manage.sh influxdb3 configure
 
 # 4. Verify new version
-./svc-exec.sh influxdb3 verify
+./svc-manage.sh influxdb3 verify
 ```
 
 **Note**: Data in `~/influxdb3-data/data/` persists across upgrades. Tokens must be recreated.
@@ -300,19 +300,19 @@ Complete removal and fresh installation with latest images. Useful for testing, 
 
 ```bash
 # Step 1: Complete removal (data + images)
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh influxdb3 remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh influxdb3 remove
 
 # Step 2: Prepare system
-./manage-svc.sh influxdb3 prepare
+./svc-manage.sh influxdb3 prepare
 
 # Step 3: Deploy with fresh image
-./manage-svc.sh influxdb3 deploy
+./svc-manage.sh influxdb3 deploy
 
 # Step 4: Configure databases and tokens
-./svc-exec.sh influxdb3 configure
+./svc-manage.sh influxdb3 configure
 
 # Step 5: Verify deployment
-./svc-exec.sh influxdb3 verify
+./svc-manage.sh influxdb3 verify
 ```
 
 **What this does**:
@@ -360,10 +360,10 @@ traefik.http.services.influxdb3.loadbalancer.server.port=8087
 ```bash
 # HTTPS only (port 8080)
 TOKEN=$(jq -r '.token' ~/.secrets/influxdb3-secrets/admin-token.json)
-curl https://influxdb3.a0a0.org:8080/health
+curl https://influxdb3.example.com:8080/health
 
 # Write via SSL
-curl -X POST "https://influxdb3.a0a0.org:8080/api/v3/write?db=telegraf" \
+curl -X POST "https://influxdb3.example.com:8080/api/v3/write?db=telegraf" \
   -H "Authorization: Bearer ${TOKEN}" \
   --data-binary "cpu,host=server01 usage=23.5"
 ```
@@ -402,7 +402,7 @@ Contains all created tokens with their permissions.
 
 ```bash
 # Safe to run multiple times (idempotent)
-./svc-exec.sh influxdb3 configure
+./svc-manage.sh influxdb3 configure
 ```
 
 ### Port Configuration
@@ -424,7 +424,7 @@ ss -tulpn | grep :8087
 ```yaml
 influxdb3_svc:
   hosts:
-    firefly:
+    myhost:
       influxdb3_port: 8182  # Use different port
 ```
 
@@ -466,7 +466,7 @@ influxdb3_delete_data: true
 
 ```bash
 # Then remove
-./manage-svc.sh influxdb3 remove
+./svc-manage.sh influxdb3 remove
 ```
 
 ## Troubleshooting
@@ -548,7 +548,7 @@ podman inspect influxdb3-svc | jq '.[0].Config.Labels'
 
 ```bash
 systemctl --user status traefik-pod
-./manage-svc.sh influxdb3 deploy  # Reapply labels
+./svc-manage.sh influxdb3 deploy  # Reapply labels
 ```
 
 ## Remote Host Deployment
@@ -556,28 +556,28 @@ systemctl --user status traefik-pod
 Deploy to remote hosts using specific inventory:
 
 ```bash
-# Add to inventory/podma.yml with unique service name
+# Add to inventory/myhost2.yml with unique service name
 influxdb3_svc:
   hosts:
-    podma:
-      influxdb3_svc_name: "influxdb3-podma"
+    myhost2:
+      influxdb3_svc_name: "influxdb3-myhost2"
   vars:
     influxdb3_port: 8087
 
 # Deployment workflow
-./manage-svc.sh -h podma -i inventory/podma.yml influxdb3 prepare
-./manage-svc.sh -h podma -i inventory/podma.yml influxdb3 deploy
-./svc-exec.sh -h podma -i inventory/podma.yml influxdb3 configure
-./svc-exec.sh -h podma -i inventory/podma.yml influxdb3 verify
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml influxdb3 prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml influxdb3 deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml influxdb3 configure
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml influxdb3 verify
 ```
 
-**Localhost variant** (replace `-h podma -i inventory/podma.yml` with no flags):
+**Localhost variant** (replace `-h myhost2 -i inventory/myhost2.yml` with no flags):
 
 ```bash
-./manage-svc.sh influxdb3 prepare
-./manage-svc.sh influxdb3 deploy
-./svc-exec.sh influxdb3 configure
-./svc-exec.sh influxdb3 verify
+./svc-manage.sh influxdb3 prepare
+./svc-manage.sh influxdb3 deploy
+./svc-manage.sh influxdb3 configure
+./svc-manage.sh influxdb3 verify
 ```
 
 ## Architecture
@@ -604,7 +604,7 @@ This role follows the SOLTI container pattern:
               │   Files   │      │ (Port 8080)  │
               └───────────┘      └──────────────┘
                                          │
-                              https://influxdb3.a0a0.org:8080
+                              https://influxdb3.example.com:8080
 ```
 
 See [docs/Solti-Container-Pattern.md](../../docs/Solti-Container-Pattern.md) for complete pattern documentation.
@@ -626,8 +626,8 @@ See [docs/Solti-Container-Pattern.md](../../docs/Solti-Container-Pattern.md) for
 ### Migration Steps
 
 1. Export v2 data (outside scope of this role)
-2. Deploy InfluxDB3: `./manage-svc.sh influxdb3 deploy`
-3. Configure databases: `./svc-exec.sh influxdb3 configure`
+2. Deploy InfluxDB3: `./svc-manage.sh influxdb3 deploy`
+3. Configure databases: `./svc-manage.sh influxdb3 configure`
 4. Import data using v1 API compatibility
 5. Create tokens with appropriate permissions
 6. Update client applications with new tokens and API endpoints
@@ -660,7 +660,7 @@ For issues specific to this role, check:
 
 1. Container logs: `podman logs influxdb3-svc`
 2. Systemd logs: `journalctl --user -u influxdb3-pod`
-3. Verification output: `./svc-exec.sh influxdb3 verify`
+3. Verification output: `./svc-manage.sh influxdb3 verify`
 
 For InfluxDB application issues, consult the [official documentation](https://docs.influxdata.com/influxdb3/core/).
 

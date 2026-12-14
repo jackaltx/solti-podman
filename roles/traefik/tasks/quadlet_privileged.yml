@@ -2,7 +2,7 @@
 # .............................................................................
 - name: Ensure required directories exist
   ansible.builtin.file:
-    path: "{{real_user_dir}}/{{item}}"
+    path: "{{ real_user_dir }}/{{ item }}"
     state: directory
     mode: "0750"
   loop:
@@ -54,15 +54,15 @@
   containers.podman.podman_pod:
     name: traefik
     state: quadlet
-    dns: "{{service_dns_servers}}"
-    dns_search: "{{service_dns_search}}"
-    network: "{{service_network}}"
-    quadlet_dir: "{{traefik_dns_servers | join(',')}}"
+    dns: "{{ service_dns_servers }}"
+    dns_search: "{{ service_dns_search }}"
+    network: "{{ service_network }}"
+    quadlet_dir: "{{ traefik_dns_servers | join(',') }}"
     userns: "keep-id"
     ports:
-      - "0.0.0.0:{{traefik_http_port}}:80"
-      - "0.0.0.0:{{traefik_https_port}}:443"
-      - "127.0.0.1:{{traefik_dashboard_port}}:8080"
+      - "0.0.0.0:{{ traefik_http_port }}:80"
+      - "0.0.0.0:{{ traefik_https_port }}:443"
+      - "127.0.0.1:{{ traefik_dashboard_port }}:8080"
     quadlet_options:
       - |
         [Service]
@@ -74,19 +74,21 @@
 # .............................................................................
 - name: Create privileged Traefik container Quadlet
   become: true
+  no_log: "{{ traefik_no_log }}"
   containers.podman.podman_container:
     name: traefik-svc
     pod: traefik.pod
-    image: "{{traefik_image}}"
+    image: "{{ traefik_image }}"
     state: quadlet
     quadlet_dir: "/etc/containers/systemd"
     volume:
-      - "{{traefik_data_dir}}/config:/etc/traefik:Z,ro"
-      - "{{traefik_data_dir}}/acme:/etc/traefik/acme:Z"
-      - "{{traefik_data_dir}}/logs:/logs:Z"
+      - "{{ traefik_data_dir }}/config:/etc/traefik:Z,ro"
+      - "{{ traefik_data_dir }}/acme:/etc/traefik/acme:Z"
+      - "{{ traefik_data_dir }}/logs:/logs:Z"
       - "/run/podman/podman.sock:/var/run/docker.sock:ro"
     env:
-      LINODE_TOKEN: "{{traefik_linode_token}}"
+      LINODE_TOKEN: "{{ traefik_linode_token }}"
+      LINODE_PROPAGATION_TIMEOUT: "{{ traefik_acme_dns_timeout }}"
     quadlet_options:
       - |
         [Unit]

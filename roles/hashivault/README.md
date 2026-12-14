@@ -32,7 +32,7 @@ This role deploys:
 ### 1. Prepare (one-time setup)
 
 ```bash
-./manage-svc.sh hashivault prepare
+./svc-manage.sh hashivault prepare
 ```
 
 Creates directories, applies SELinux contexts, and configures the system.
@@ -43,17 +43,17 @@ Creates directories, applies SELinux contexts, and configures the system.
 # Required: Set admin password before running configure
 export VAULT_ADMIN_PASSWORD="your_secure_admin_password"
 
-./manage-svc.sh hashivault deploy
+./svc-manage.sh hashivault deploy
 
 # Initialize Vault (first time only) - generates unseal keys + root token
 # Keys stored at ~/.secrets/vault-secrets/vault-keys.json
-./svc-exec.sh hashivault initialize
+./svc-manage.sh hashivault initialize
 
 # Configure authentication and policies
-./svc-exec.sh hashivault configure
+./svc-manage.sh hashivault configure
 
 # Set up secret engines and initial data
-./svc-exec.sh hashivault vault-secrets
+./svc-manage.sh hashivault vault-secrets
 ```
 
 Deploys Vault, initializes with unseal keys, and configures authentication.
@@ -63,7 +63,7 @@ Deploys Vault, initializes with unseal keys, and configures authentication.
 ### 3. Verify
 
 ```bash
-./svc-exec.sh hashivault verify
+./svc-manage.sh hashivault verify
 ```
 
 Runs health checks and functional tests.
@@ -167,10 +167,10 @@ tail -f ~/vault-data/logs/vault-audit.log
 
 ```bash
 # Preserve data (vault data and unseal keys)
-./manage-svc.sh hashivault remove
+./svc-manage.sh hashivault remove
 
 # Delete all data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh hashivault remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh hashivault remove
 ```
 
 **Warning**: Deleting data removes vault storage and unseal keys. Vault will need re-initialization.
@@ -187,7 +187,7 @@ systemctl --user status vault-pod
 podman exec vault-svc vault status
 
 # Run verification tasks
-./svc-exec.sh hashivault verify
+./svc-manage.sh hashivault verify
 ```
 
 Expected output from `vault status`:
@@ -211,7 +211,7 @@ Vault seals automatically on restart and requires unsealing:
 
 ```bash
 # Unseal after container restart
-./svc-exec.sh hashivault unseal
+./svc-manage.sh hashivault unseal
 ```
 
 **How it works**: Uses stored keys from `~/.secrets/vault-secrets/vault-keys.json` (3 of 5 shares required)
@@ -264,7 +264,7 @@ podman exec vault-svc vault list auth/userpass/users
 
 ```bash
 # Check if new container image version is available
-./svc-exec.sh hashivault check_upgrade
+./svc-manage.sh hashivault check_upgrade
 ```
 
 **Output when updates available:**
@@ -301,19 +301,19 @@ When updates are available:
 
 ```bash
 # 1. Backup vault data (recommended)
-./svc-exec.sh hashivault backup
+./svc-manage.sh hashivault backup
 
 # 2. Remove current deployment
-./manage-svc.sh hashivault remove
+./svc-manage.sh hashivault remove
 
 # 3. Redeploy with latest image
-./manage-svc.sh hashivault deploy
+./svc-manage.sh hashivault deploy
 
 # 4. Unseal vault
-./svc-exec.sh hashivault unseal
+./svc-manage.sh hashivault unseal
 
 # 5. Verify new version
-./svc-exec.sh hashivault verify
+./svc-manage.sh hashivault verify
 ```
 
 **Note**: Vault data in `~/vault-data/` and unseal keys in `~/.secrets/vault-secrets/` persist across upgrades.
@@ -328,13 +328,13 @@ When Traefik is deployed with `hashivault_enable_traefik: true`, the service aut
 
 ```bash
 source ~/.secrets/LabProvision
-./update-dns-auto.sh firefly
+./update-dns-auto.sh myhost
 ```
 
 This creates:
 
-- `vault.example.com` → `firefly.example.com`
-- `hashivault.example.com` → `firefly.example.com`
+- `vault.example.com` → `myhost.example.com`
+- `hashivault.example.com` → `myhost.example.com`
 
 2. Access via HTTPS:
    - `https://vault.example.com:8080` (primary)
@@ -357,17 +357,17 @@ Complete setup sequence:
 
 ```bash
 # 1. Deploy Vault container
-./manage-svc.sh hashivault deploy
+./svc-manage.sh hashivault deploy
 
 # 2. Initialize with unseal keys (first time only)
-./svc-exec.sh hashivault initialize
+./svc-manage.sh hashivault initialize
 # Creates:
 # - 5 unseal key shares (3 required to unseal)
 # - Root token for initial configuration
 # - Keys stored in ~/.secrets/vault-secrets/vault-keys.json
 
 # 3. Configure authentication methods and policies
-./svc-exec.sh hashivault configure
+./svc-manage.sh hashivault configure
 # Creates:
 # - Admin user with secure password
 # - UserPass authentication method
@@ -375,7 +375,7 @@ Complete setup sequence:
 # - Admin and read-only policies
 
 # 4. Initialize secret engines
-./svc-exec.sh hashivault vault-secrets
+./svc-manage.sh hashivault vault-secrets
 # Sets up:
 # - KV v2 engine for general secrets
 # - PKI engine for certificate management
@@ -383,7 +383,7 @@ Complete setup sequence:
 # - Transit engine for encryption services
 
 # 5. Verify deployment
-./svc-exec.sh hashivault verify
+./svc-manage.sh hashivault verify
 ```
 
 ### Secret Organization
@@ -471,7 +471,7 @@ vault_policies:
 
 ```bash
 # Built-in backup task
-./svc-exec.sh hashivault backup
+./svc-manage.sh hashivault backup
 ```
 
 Creates timestamped backup of:
@@ -502,7 +502,7 @@ Sealed          true
 **Resolution**: Unseal with stored keys
 
 ```bash
-./svc-exec.sh hashivault unseal
+./svc-manage.sh hashivault unseal
 ```
 
 ### Issue: Authentication Errors
@@ -524,7 +524,7 @@ podman exec vault-svc vault login -method=userpass \
 
 ```bash
 # Re-run configuration
-./svc-exec.sh hashivault configure
+./svc-manage.sh hashivault configure
 
 # Verify user exists
 podman exec vault-svc vault list auth/userpass/users
@@ -548,9 +548,9 @@ ls -la ~/vault-data/
 
 ```bash
 # Remove and redeploy (preserves data)
-./manage-svc.sh hashivault remove
-./manage-svc.sh hashivault prepare
-./manage-svc.sh hashivault deploy
+./svc-manage.sh hashivault remove
+./svc-manage.sh hashivault prepare
+./svc-manage.sh hashivault deploy
 ```
 
 ### Issue: Lost Unseal Keys
@@ -568,24 +568,24 @@ Keys stored in `~/.secrets/vault-secrets/vault-keys.json` are missing or corrupt
 ```bash
 # Restore from backup
 cp ~/vault-backups/vault-keys-YYYYMMDD.json ~/.secrets/vault-secrets/vault-keys.json
-./svc-exec.sh hashivault unseal
+./svc-manage.sh hashivault unseal
 ```
 
 **If no backup:**
 
 ```text
 Vault data is permanently sealed. You must:
-1. Remove vault: ./manage-svc.sh hashivault remove
-2. Delete data: DELETE_DATA=true ./manage-svc.sh hashivault remove
-3. Re-initialize: ./manage-svc.sh hashivault deploy
-4. Re-initialize vault: ./svc-exec.sh hashivault initialize
+1. Remove vault: ./svc-manage.sh hashivault remove
+2. Delete data: DELETE_DATA=true ./svc-manage.sh hashivault remove
+3. Re-initialize: ./svc-manage.sh hashivault deploy
+4. Re-initialize vault: ./svc-manage.sh hashivault initialize
 ```
 
 **Prevention**: Regularly backup unseal keys to secure location
 
 ```bash
 # Automated backup
-./svc-exec.sh hashivault backup
+./svc-manage.sh hashivault backup
 ```
 
 ## Remote Host Deployment
@@ -593,22 +593,22 @@ Vault data is permanently sealed. You must:
 Deploy to remote hosts using specific inventory:
 
 ```bash
-# Add to inventory/podma.yml with unique service name
+# Add to inventory/myhost2.yml with unique service name
 hashivault_svc:
   hosts:
-    podma:
-      hashivault_svc_name: "vault-podma"
+    myhost2:
+      hashivault_svc_name: "vault-myhost2"
   vars:
     vault_api_port: 8200
     vault_cluster_port: 8201
 
 # Deploy
-./manage-svc.sh -h podma -i inventory/podma.yml hashivault prepare
-./manage-svc.sh -h podma -i inventory/podma.yml hashivault deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml hashivault prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml hashivault deploy
 
 # Initialize on remote host
-./svc-exec.sh -h podma -i inventory/podma.yml hashivault initialize
-./svc-exec.sh -h podma -i inventory/podma.yml hashivault configure
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml hashivault initialize
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml hashivault configure
 ```
 
 **Note**: Unseal keys are stored on the remote host at `~/.secrets/vault-secrets/vault-keys.json`
@@ -710,7 +710,7 @@ For issues specific to this role, check:
 1. Container logs: `podman logs vault-svc`
 2. Systemd logs: `journalctl --user -u vault-pod`
 3. Vault status: `podman exec vault-svc vault status`
-4. Verification output: `./svc-exec.sh hashivault verify`
+4. Verification output: `./svc-manage.sh hashivault verify`
 
 For Vault application issues, consult the [official documentation](https://developer.hashicorp.com/vault/docs).
 

@@ -1,7 +1,7 @@
 ---
 # ....................................................................................
 - name: Check if Elasticsearch is running
-  wait_for:
+  ansible.builtin.wait_for:
     host: localhost
     port: 9200
     timeout: 30
@@ -9,16 +9,16 @@
   # failed_when: not port_check.started
 
 - name: Show port check status
-  debug:
-    msg: "Elasticsearch port 9200 is {{'open' if port_check.state is defined and port_check.state == 'started' else 'closed'}}"
+  ansible.builtin.debug:
+    msg: "Elasticsearch port 9200 is {{ 'open' if port_check.state is defined and port_check.state == 'started' else 'closed' }}"
 
 # ....................................................................................
 - name: Wait for Elasticsearch to be ready
-  uri:
+  ansible.builtin.uri:
     url: "http://localhost:9200/_cluster/health"
     method: GET
     user: elastic
-    password: "{{elasticsearch_password}}"
+    password: "{{ elasticsearch_password }}"
     status_code: 200
     validate_certs: false
   register: health_check
@@ -30,11 +30,11 @@
 
 # ....................................................................................
 - name: Show cluster health
-  uri:
+  ansible.builtin.uri:
     url: "http://localhost:9200/_cluster/health?pretty"
     method: GET
     user: elastic
-    password: "{{elasticsearch_password}}"
+    password: "{{ elasticsearch_password }}"
     status_code: 200
     validate_certs: false
     return_content: true
@@ -43,16 +43,16 @@
   no_log: true
 
 - name: Display cluster health
-  debug:
+  ansible.builtin.debug:
     var: cluster_health.json
 
 # ....................................................................................
 - name: Get Elasticsearch info
-  uri:
+  ansible.builtin.uri:
     url: "http://localhost:9200/?pretty"
     method: GET
     user: elastic
-    password: "{{elasticsearch_password}}"
+    password: "{{ elasticsearch_password }}"
     status_code: 200
     validate_certs: false
     return_content: true
@@ -61,17 +61,17 @@
   no_log: true
 
 - name: Display Elasticsearch info
-  debug:
+  ansible.builtin.debug:
     var: es_info.json
 
 # ....................................................................................
 - name: Create test document
-  uri:
-    url: "http://localhost:9200/{{test_index}}/_doc?refresh=true"
+  ansible.builtin.uri:
+    url: "http://localhost:9200/{{ test_index }}/_doc?refresh=true"
     method: POST
     user: elastic
-    password: "{{elasticsearch_password}}"
-    body: "{{test_doc}}"
+    password: "{{ elasticsearch_password }}"
+    body: "{{ test_doc }}"
     body_format: json
     status_code: 201
     validate_certs: false
@@ -81,16 +81,16 @@
   no_log: true
 
 - name: Show index result
-  debug:
+  ansible.builtin.debug:
     var: index_result.json
 
 # ....................................................................................
 - name: Search test document
-  uri:
-    url: "http://localhost:9200/{{test_index}}/_search?pretty"
+  ansible.builtin.uri:
+    url: "http://localhost:9200/{{ test_index }}/_search?pretty"
     method: GET
     user: elastic
-    password: "{{elasticsearch_password}}"
+    password: "{{ elasticsearch_password }}"
     status_code: 200
     validate_certs: false
     return_content: true
@@ -99,16 +99,16 @@
   no_log: true
 
 - name: Show search result
-  debug:
+  ansible.builtin.debug:
     var: search_result.json
 
 # ....................................................................................
 - name: Get memory stats
-  uri:
+  ansible.builtin.uri:
     url: "http://localhost:9200/_nodes/stats/jvm?pretty"
     method: GET
     user: elastic
-    password: "{{elasticsearch_password}}"
+    password: "{{ elasticsearch_password }}"
     status_code: 200
     validate_certs: false
     return_content: true
@@ -117,17 +117,17 @@
   no_log: true
 
 - name: Show memory usage
-  debug:
-    msg: "{{memory_stats.json | json_query('nodes.*.jvm.mem.heap_used_percent')}}"
+  ansible.builtin.debug:
+    msg: "{{ memory_stats.json | json_query('nodes.*.jvm.mem.heap_used_percent') }}"
 
 # ....................................................................................
 # Cleanup
 - name: Delete test index
-  uri:
-    url: "http://localhost:9200/{{test_index}}"
+  ansible.builtin.uri:
+    url: "http://localhost:9200/{{ test_index }}"
     method: DELETE
     user: elastic
-    password: "{{elasticsearch_password}}"
+    password: "{{ elasticsearch_password }}"
     status_code: [200, 404]
     validate_certs: false
   changed_when: false

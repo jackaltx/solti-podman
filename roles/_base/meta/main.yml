@@ -11,12 +11,6 @@ galaxy_info:
     - name: EL
       versions:
         - "9"
-    - name: Debian
-      versions:
-        - bookworm
-    - name: Ubuntu
-      versions:
-        - jammy
 
   galaxy_tags:
     - podman

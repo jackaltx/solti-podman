@@ -1,11 +1,11 @@
 ---
-- name: reload systemd
+- name: Reload systemd
   become: false
   ansible.builtin.systemd:
     daemon_reload: true
     scope: user
 
-- name: restart vault
+- name: Restart vault
   become: false
   ansible.builtin.systemd:
     name: "{{ service_properties.name }}"
@@ -13,7 +13,7 @@
     scope: user
   listen: "restart vault"
 
-- name: reload systemd user daemon
+- name: Reload systemd user daemon
   become: false
   ansible.builtin.systemd:
     daemon_reload: true

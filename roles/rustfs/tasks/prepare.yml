@@ -1,0 +1,10 @@
+---
+- name: Verify prerequisites
+  ansible.builtin.assert:
+    that:
+      - rustfs_data_dir is defined
+    fail_msg: "rustfs_data_dir is not defined"
+
+- name: Base prepare
+  ansible.builtin.include_tasks:
+    file: ../_base/tasks/prepare.yml

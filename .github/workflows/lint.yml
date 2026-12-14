@@ -106,3 +106,17 @@ jobs:
           else
             echo "No playbooks directory found, skipping syntax check"
           fi
+
+  notify-matrix:
+    name: Notify Matrix
+    needs: [yaml-lint, markdown-lint, ansible-lint, syntax-check]
+    if: always()
+    uses: jackaltx/solti-matrix-mgr/.github/workflows/notify-matrix.yml@main
+    with:
+      status: "${{ needs.yaml-lint.result }}/${{ needs.markdown-lint.result }}/${{ needs.ansible-lint.result }}/${{ needs.syntax-check.result }}"
+      failed: ${{ contains(needs.*.result, 'failure') }}
+      cancelled: ${{ contains(needs.*.result, 'cancelled') }}
+    secrets:
+      MATRIX_HOMESERVER_URL: ${{ secrets.MATRIX_HOMESERVER_URL }}
+      MATRIX_CI_TOKEN: ${{ secrets.MATRIX_CI_TOKEN }}
+      MATRIX_CI_ROOM_ID: ${{ secrets.MATRIX_CI_ROOM_ID }}

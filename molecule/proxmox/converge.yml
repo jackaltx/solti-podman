@@ -1,7 +1,7 @@
 ---
 # Converge: prepare state then deploy state — both via direct role invocation.
 # No svc-manage.sh wrapper. Variables flow through the real Ansible stack.
-# dns_service omitted here — *_svc_name vars require the linked inventory (deferred).
+# dns_manager omitted here — *_svc_name vars require the linked inventory (deferred).
 #
 # become: true at play level; roles manage their own become: false for user tasks.
 
@@ -10,6 +10,11 @@
   become: true
 
   tasks:
+    - name: Look up service user on the target (sets real_user_dir/real_user_uid)
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ ansible_user }}"
+
     - name: Set verify timestamp (shared with verify phase)
       ansible.builtin.set_fact:
         verify_timestamp: "{{ lookup('pipe', 'date -u +%Y-%m-%dT%H:%M:%SZ') }}"
@@ -30,6 +35,11 @@
   become: true
 
   tasks:
+    - name: Look up service user on the target (sets real_user_dir/real_user_uid)
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ ansible_user }}"
+
     - name: Set present state for each service
       ansible.builtin.set_fact:
         "{{ item }}_state": "present"

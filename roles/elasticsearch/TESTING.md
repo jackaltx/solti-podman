@@ -5,7 +5,7 @@
 ### 1. Prepare (One-time Setup)
 
 ```bash
-./manage-svc.sh elasticsearch prepare
+./svc-manage.sh elasticsearch prepare
 ```
 
 **Expected Results:**
@@ -30,7 +30,7 @@ echo $ELASTIC_PASSWORD  # Verify it's set
 ### 3. Deploy Service
 
 ```bash
-./manage-svc.sh elasticsearch deploy
+./svc-manage.sh elasticsearch deploy
 ```
 
 **Expected Results:**
@@ -46,7 +46,7 @@ echo $ELASTIC_PASSWORD  # Verify it's set
 
 ```bash
 # Automated verification
-./svc-exec.sh elasticsearch verify
+./svc-manage.sh elasticsearch verify
 
 # Manual checks
 systemctl --user status elasticsearch-pod
@@ -189,7 +189,7 @@ podman logs -f elasticsearch-svc
 
 ```bash
 # Preserve data
-./manage-svc.sh elasticsearch remove
+./svc-manage.sh elasticsearch remove
 
 # Verify removal
 systemctl --user status elasticsearch-pod  # Should fail
@@ -203,7 +203,7 @@ ls -la ~/elasticsearch-data/               # Should still exist
 
 ```bash
 # Remove data and images
-DELETE_DATA=true DELETE_IMAGES=true ./manage-svc.sh elasticsearch remove
+DELETE_DATA=true DELETE_IMAGES=true ./svc-manage.sh elasticsearch remove
 
 # Verify complete removal
 ls ~/elasticsearch-data/                   # Should not exist
@@ -239,8 +239,8 @@ elasticsearch_memory: "2g"    # Heavy workload
 elasticsearch_memory: "4g"    # Large datasets
 
 # Redeploy
-./manage-svc.sh elasticsearch remove
-./manage-svc.sh elasticsearch deploy
+./svc-manage.sh elasticsearch remove
+./svc-manage.sh elasticsearch deploy
 
 # Verify memory setting
 curl -u elastic:$ELASTIC_PASSWORD http://127.0.0.1:9200/_nodes/stats/jvm?pretty | \
@@ -273,18 +273,18 @@ curl -u elastic:$ELASTIC_PASSWORD http://127.0.0.1:9200/app-logs/_mapping?pretty
 ### Scenario 4: Remote Host Deployment
 
 ```bash
-# Add to inventory/podma.yml
+# Add to inventory/myhost2.yml
 elasticsearch_svc:
   hosts:
-    podma:
-      elasticsearch_svc_name: "elasticsearch-podma"
+    myhost2:
+      elasticsearch_svc_name: "elasticsearch-myhost2"
   vars:
     elasticsearch_port: 9200
     elasticsearch_gui_port: 8088
 
 # Deploy
-./manage-svc.sh -h podma -i inventory/podma.yml elasticsearch prepare
-./manage-svc.sh -h podma -i inventory/podma.yml elasticsearch deploy
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml elasticsearch prepare
+./svc-manage.sh -h myhost2 -i inventory/myhost2.yml elasticsearch deploy
 ```
 
 ### Scenario 5: Traefik Integration
@@ -295,11 +295,11 @@ elasticsearch_enable_traefik: true
 
 # Update DNS
 source ~/.secrets/LabProvision
-./update-dns-auto.sh firefly
+./update-dns-auto.sh myhost
 
 # Access via HTTPS
-curl -I -k -u elastic:$ELASTIC_PASSWORD https://elasticsearch.a0a0.org:8080
-curl -I -k https://es.a0a0.org:8080  # Short alias
+curl -I -k -u elastic:$ELASTIC_PASSWORD https://elasticsearch.example.com:8080
+curl -I -k https://es.example.com:8080  # Short alias
 ```
 
 ### Scenario 6: Bulk Document Indexing
@@ -607,22 +607,22 @@ Before releasing updates, run complete test suite:
 
 ```bash
 # Full lifecycle test
-./manage-svc.sh elasticsearch prepare
+./svc-manage.sh elasticsearch prepare
 export ELASTIC_PASSWORD="TestPass123!"
-./manage-svc.sh elasticsearch deploy
-./svc-exec.sh elasticsearch verify
-./manage-svc.sh elasticsearch remove
+./svc-manage.sh elasticsearch deploy
+./svc-manage.sh elasticsearch verify
+./svc-manage.sh elasticsearch remove
 
 # With data preservation
-./manage-svc.sh elasticsearch deploy
+./svc-manage.sh elasticsearch deploy
 curl -u elastic:$ELASTIC_PASSWORD -X POST http://127.0.0.1:9200/persist-index/_doc \
   -H "Content-Type: application/json" \
   -d '{"test": "data"}' -s -o /dev/null
-./manage-svc.sh elasticsearch remove
+./svc-manage.sh elasticsearch remove
 ls ~/elasticsearch-data/data/  # Should contain data
-./manage-svc.sh elasticsearch deploy
+./svc-manage.sh elasticsearch deploy
 curl -u elastic:$ELASTIC_PASSWORD http://127.0.0.1:9200/persist-index/_search  # Should find document
-DELETE_DATA=true ./manage-svc.sh elasticsearch remove
+DELETE_DATA=true ./svc-manage.sh elasticsearch remove
 ls ~/elasticsearch-data/  # Should NOT exist
 ```
 
@@ -632,12 +632,12 @@ Test with other services:
 
 ```bash
 # Deploy with Traefik
-./manage-svc.sh traefik deploy
-./manage-svc.sh elasticsearch deploy
+./svc-manage.sh traefik deploy
+./svc-manage.sh elasticsearch deploy
 
 # Verify Traefik routing
-curl -I -k https://elasticsearch.a0a0.org:8080
-curl -I -k https://es.a0a0.org:8080
+curl -I -k https://elasticsearch.example.com:8080
+curl -I -k https://es.example.com:8080
 
 # Test with application
 # (Example: Log aggregation from fluentd/logstash)
@@ -681,7 +681,7 @@ curl -I -k https://es.a0a0.org:8080
 
 ```bash
 # Run prepare again (sets vm.max_map_count automatically)
-./manage-svc.sh elasticsearch prepare
+./svc-manage.sh elasticsearch prepare
 ```
 
 ### Error: "Cluster health timeout"
@@ -712,8 +712,8 @@ echo $ELASTIC_PASSWORD
 
 # Set password and redeploy
 export ELASTIC_PASSWORD="your_password"
-./manage-svc.sh elasticsearch remove
-./manage-svc.sh elasticsearch deploy
+./svc-manage.sh elasticsearch remove
+./svc-manage.sh elasticsearch deploy
 ```
 
 ### Error: "Elasticvue cannot connect to Elasticsearch"

@@ -2,7 +2,7 @@
 #
 # ............................................................
 - name: Verify prerequisites
-  assert:
+  ansible.builtin.assert:
     that:
       - redis_data_dir is defined
     fail_msg: "Required variables not properly configured"

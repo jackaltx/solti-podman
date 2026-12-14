@@ -32,18 +32,6 @@ container_services:
     service_names: [elasticsearch-pod, elasticsearch-svc, elasticsearch-gui]
     service_ports: [9200, 9300]
 
-  minio:
-    roles: [minio]
-    verify_role_tasks: [verify.yml]
-    service_names: [minio-pod, minio-svc]
-    service_ports: [9000, 9001]
-
-  mattermost:
-    roles: [mattermost]
-    verify_role_tasks: [verify.yml]
-    service_names: [mattermost-pod, mattermost-svc, mattermost-db]
-    service_ports: [8065]
-
   grafana:
     roles: [grafana]
     verify_role_tasks: [verify.yml]
@@ -62,7 +50,7 @@ container_services:
     roles: [mongodb]
     verify_role_tasks: [verify.yml]
     service_names: [mongodb-pod, mongodb-svc, mongodb-gui]
-    service_ports: [27017, 8081]
+    service_ports: [27017, 8082]
 
   influxdb3:
     roles: [influxdb3]
@@ -76,8 +64,8 @@ container_services:
     service_names: [obsidian-pod, obsidian-svc]
     service_ports: [3010, 3011]
 
-  conduit:
-    roles: [conduit]
+  rustfs:
+    roles: [rustfs]
     verify_role_tasks: [verify.yml]
-    service_names: [conduit-pod, conduit-svc]
-    service_ports: [6167]
+    service_names: [rustfs-pod, rustfs-svc]
+    service_ports: [9000, 9001]

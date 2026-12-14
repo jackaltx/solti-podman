@@ -1,13 +1,13 @@
 ---
 # ....................................................................................
 - name: Verify Redis pod is running
-  command: podman pod ps --format {% raw %}"{{.Name}}"{% endraw %}
+  ansible.builtin.command: podman pod ps --format {% raw %}"{{.Name}}"{% endraw %}
   register: pod_status
   failed_when: "'redis' not in pod_status.stdout"
   changed_when: false
 
 - name: Show pod status
-  debug:
+  ansible.builtin.debug:
     var: pod_status.stdout_lines
 
 # ....................................................................................
@@ -18,79 +18,79 @@
 #
 
 - name: Verify Redis container is running
-  command: podman ps --format {% raw %}"{{.Names}}"{% endraw %} --filter "pod=redis"
+  ansible.builtin.command: podman ps --format {% raw %}"{{.Names}}"{% endraw %} --filter "pod=redis"
   register: container_status
   # failed_when: "'redis-svc' not in container_status.stdout"
   changed_when: false
 
 # ....................................................................................
 - name: Show container status
-  debug:
+  ansible.builtin.debug:
     var: container_status.stdout_lines
 
 # ....................................................................................
 - name: Test Redis write
-  command: >
+  ansible.builtin.command: >
     podman exec redis-svc
-    redis-cli -a {{redis_password}}
-    SET {{test_key}} "{{test_value}}"
+    redis-cli -a {{ redis_password }}
+    SET {{ test_key }} "{{ test_value }}"
   register: redis_write
   changed_when: false
   # no_log: true
 
 - name: Show write result
-  debug:
+  ansible.builtin.debug:
     var: redis_write.stdout
 
 # ....................................................................................
 - name: Test Redis read
-  command: >
+  ansible.builtin.command: >
     podman exec redis-svc
-    redis-cli -a {{redis_password}}
-    GET {{test_key}}
+    redis-cli -a {{ redis_password }}
+    GET {{ test_key }}
   register: redis_read
   changed_when: false
   no_log: true
 
 - name: Show read result
-  debug:
+  ansible.builtin.debug:
     var: redis_read.stdout
 
 # ....................................................................................
 - name: Get Redis INFO
-  command: >
+  ansible.builtin.command: >
     podman exec redis-svc
-    redis-cli -a {{redis_password}}
+    redis-cli -a {{ redis_password }}
     INFO
   register: redis_info
   changed_when: false
   no_log: true
 
 - name: Show Redis version and memory info
-  debug:
-    msg: "{{redis_info.stdout_lines | select('match', '^(redis_version|used_memory_human|maxmemory_human)') | list}}"
+  ansible.builtin.debug:
+    msg: "{{ redis_info.stdout_lines | select('match', '^(redis_version|used_memory_human|maxmemory_human)') | list }}"
 
 # ....................................................................................
 - name: Get Redis config
-  command: >
+  ansible.builtin.command: >
     podman exec redis-svc
-    redis-cli -a {{redis_password}}
+    redis-cli -a {{ redis_password }}
     CONFIG GET *
   register: redis_config
   changed_when: false
   no_log: true
 
 - name: Show important Redis config values
-  debug:
-    msg: "{{redis_config.stdout_lines | select('match', '^(maxmemory|maxmemory-policy|appendonly|dir)') | list}}"
+  ansible.builtin.debug:
+    msg: "{{ redis_config.stdout_lines | select('match', '^(maxmemory|maxmemory-policy|appendonly|dir)') | list }}"
 
 # ....................................................................................
 # Cleanup test key
 - name: Remove test key
-  command: >
+  ansible.builtin.command: >
     podman exec redis-svc
-    redis-cli -a {{redis_password}}
-    DEL {{test_key}}
+    redis-cli -a {{ redis_password }}
+    DEL {{ test_key }}
   changed_when: false
   no_log: true
 
@@ -115,14 +115,18 @@
       version: "{{ redis_info.stdout_lines | select('match', '^redis_version:') | first | default('') | regex_replace('^redis_version:', '') | trim }}"
       # Memory (watch for growth/fragmentation drift)
       used_memory: "{{ redis_info.stdout_lines | select('match', '^used_memory_human:') | first | default('') | regex_replace('^used_memory_human:', '') | trim }}"
-      used_memory_peak: "{{ redis_info.stdout_lines | select('match', '^used_memory_peak_human:') | first | default('') | regex_replace('^used_memory_peak_human:', '') | trim }}"
+      used_memory_peak: "{{ redis_info.stdout_lines | select('match', '^used_memory_peak_human:') | first | default('') | regex_replace('^used_memory_peak_human:',
+        '') | trim }}"
       maxmemory: "{{ redis_info.stdout_lines | select('match', '^maxmemory_human:') | first | default('') | regex_replace('^maxmemory_human:', '') | trim }}"
-      mem_fragmentation_ratio: "{{ redis_info.stdout_lines | select('match', '^mem_fragmentation_ratio:') | first | default('') | regex_replace('^mem_fragmentation_ratio:', '') | trim }}"
+      mem_fragmentation_ratio: "{{ redis_info.stdout_lines | select('match', '^mem_fragmentation_ratio:') | first | default('') | regex_replace('^mem_fragmentation_ratio:',
+        '') | trim }}"
       # Clients
-      connected_clients: "{{ redis_info.stdout_lines | select('match', '^connected_clients:') | first | default('') | regex_replace('^connected_clients:', '') | trim }}"
+      connected_clients: "{{ redis_info.stdout_lines | select('match', '^connected_clients:') | first | default('') | regex_replace('^connected_clients:', '') | trim
+        }}"
       blocked_clients: "{{ redis_info.stdout_lines | select('match', '^blocked_clients:') | first | default('') | regex_replace('^blocked_clients:', '') | trim }}"
       # Persistence
-      rdb_changes_since_save: "{{ redis_info.stdout_lines | select('match', '^rdb_changes_since_last_save:') | first | default('') | regex_replace('^rdb_changes_since_last_save:', '') | trim }}"
+      rdb_changes_since_save: "{{ redis_info.stdout_lines | select('match', '^rdb_changes_since_last_save:') | first | default('') | regex_replace('^rdb_changes_since_last_save:',
+        '') | trim }}"
       aof_enabled: "{{ redis_info.stdout_lines | select('match', '^aof_enabled:') | first | default('') | regex_replace('^aof_enabled:', '') | trim }}"
       # Config (catch policy/persistence drift)
       maxmemory_policy: "{{ redis_config_dict.get('maxmemory-policy', 'unknown') }}"
@@ -137,7 +141,8 @@
       - "=== Redis Verification ==="
       - "Pod:        {{ redis_verify_status.pod_running }} / container: {{ redis_verify_status.container_running }}"
       - "Version:    {{ redis_verify_status.version }}"
-      - "Memory:     {{ redis_verify_status.used_memory }} (peak: {{ redis_verify_status.used_memory_peak }}, frag: {{ redis_verify_status.mem_fragmentation_ratio }})"
+      - "Memory:     {{ redis_verify_status.used_memory }} (peak: {{ redis_verify_status.used_memory_peak }}, frag: {{ redis_verify_status.mem_fragmentation_ratio
+        }})"
       - "Clients:    {{ redis_verify_status.connected_clients }} connected, {{ redis_verify_status.blocked_clients }} blocked"
       - "Policy:     maxmemory={{ redis_verify_status.maxmemory }}, eviction={{ redis_verify_status.maxmemory_policy }}, aof={{ redis_verify_status.aof_enabled }}"
       - "Data test:  write_rc={{ redis_verify_status.write_rc }}, read_match={{ redis_verify_status.read_match }}"

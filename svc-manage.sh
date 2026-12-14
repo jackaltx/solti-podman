@@ -45,20 +45,18 @@ SUPPORTED_SERVICES=(
     "elasticsearch"
     "hashivault"
     "redis"
-    "mattermost"
     "traefik"
-    "minio"
     "wazuh"       # DEPRECATED — only 'remove' supported, role removed
     "grafana"
     "gitea"
     "influxdb3"
     "mongodb"
     "obsidian"
-    "conduit"
+    "rustfs"
 )
 
-# dns_service is a tool, not a container service — always targets localhost
-DNS_TOOL="dns_service"
+# dns_manager is a tool, not a container service — always targets localhost
+DNS_TOOL="dns_manager"
 
 mkdir -p "${TEMP_DIR}"
 chmod 700 "${TEMP_DIR}"
@@ -94,7 +92,7 @@ Task commands (run tasks_from inside role, no become unless -K):
 
 Services:
 $(printf '  %s\n' "${SUPPORTED_SERVICES[@]}")
-  dns_service    Tool mode — always targets localhost
+  dns_manager    Tool mode — always targets localhost
 
 Examples:
   $(basename "$0") redis prepare
@@ -174,6 +172,15 @@ prompt_user() {
 # Probe sudo capability. Writes diagnostics to stderr, value to stdout.
 probe_sudo() {
     local target="$1"
+    # A --become-password-file in the extra args wins: adding --ask-become-pass
+    # as well makes ansible-playbook refuse to run (docs/Fix-manage-svc.md).
+    local a
+    for a in "${EXTRA_ARGS[@]}"; do
+        if [[ "$a" == --become-password-file* || "$a" == --become-pass-file* ]]; then
+            echo "--become"
+            return
+        fi
+    done
     echo "Probing sudo on ${target}..." >&2
     if ansible -i "${INVENTORY}" "${target}" -m shell -a "sudo -n true" &>/dev/null; then
         echo "NOPASSWD — no password needed" >&2
@@ -199,6 +206,12 @@ generate_state_playbook() {
   vars:
     ${SERVICE}_state: ${state}
 ${delete_data_line}
+  pre_tasks:
+    - name: Look up service user on the target (sets real_user_dir/real_user_uid)
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ ansible_user }}"
+      when: ansible_user is defined   # tool mode (dns_manager) targets bare localhost
   roles:
     - role: ${SERVICE}
 EOF
@@ -213,6 +226,12 @@ generate_task_playbook() {
   hosts: ${hosts}
   gather_facts: false
   tasks:
+    - name: Look up service user on the target (sets real_user_dir/real_user_uid)
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ ansible_user }}"
+      when: ansible_user is defined   # tool mode (dns_manager) targets bare localhost
+
     - name: "${SERVICE}/${COMMAND}"
       ansible.builtin.include_role:
         name: "${SERVICE}"
@@ -269,7 +288,7 @@ CTX=$(get_context)
 prompt_user "$CTX" "$COMMAND" || exit 0
 
 # Determine sudo flags
-# dns_service makes Linode API calls only — no system changes, no sudo needed
+# dns_manager makes Linode API calls only — no system changes, no sudo needed
 SUDO_FLAGS=""
 if [[ "$MODE" == "state" && "$SERVICE" != "$DNS_TOOL" ]]; then
     SUDO_FLAGS=$(probe_sudo "$TARGET")
@@ -279,16 +298,16 @@ fi
 
 START=$(date +%s)
 
-# Optional Matrix notification (silent on failure)
-# CLAUDE:  move the ~/data/matrix-logger.conf  to ~/.secrets/matrix-logger.conf
-#  Add a comment for  the room name and bot so I can keep track
-#  If the that secrets file exists and matrix-log.py scripts, then do this
-#  TODO SMELL For this version existance is consent to send, this could be an issue later.
-if [[ -x "${ANSIBLE_DIR}/bin/matrix-log.py" ]]; then
-    "${ANSIBLE_DIR}/bin/matrix-log.py" message \
-        "Starting ${COMMAND}: ${SERVICE} on ${HOST:-all}" \
-        --level info 2>/dev/null || true
-fi
+# Optional Matrix notification — opt-in, silent on failure.
+# Sends only when SOLTI_MATRIX_LOG points at an executable matrix-log.py
+# (kept outside the collection; config in ~/.secrets/matrix-logger.conf).
+# Unset SOLTI_MATRIX_LOG to silence notifications while testing.
+matrix_log() {
+    [[ -n "${SOLTI_MATRIX_LOG:-}" && -x "${SOLTI_MATRIX_LOG}" ]] || return 0
+    "${SOLTI_MATRIX_LOG}" "$@" 2>/dev/null || true
+}
+
+matrix_log message "Starting ${COMMAND}: ${SERVICE} on ${HOST:-all}" --level info
 
 echo "Running: ansible-playbook ${SUDO_FLAGS} -i ${INVENTORY} ${TEMP_PLAYBOOK} ${EXTRA_ARGS[*]}"
 # shellcheck disable=SC2086
@@ -297,13 +316,9 @@ EXIT_CODE=$?
 
 DURATION=$(( $(date +%s) - START ))
 
-if [[ -x "${ANSIBLE_DIR}/bin/matrix-log.py" ]]; then
-    STATUS=$([[ $EXIT_CODE -eq 0 ]] && echo "success" || echo "failure")
-    "${ANSIBLE_DIR}/bin/matrix-log.py" deployment \
-        "${SERVICE}" "${HOST:-all}" "${STATUS}" \
-        --duration "${DURATION}" \
-        --details "command=${COMMAND}" 2>/dev/null || true
-fi
+STATUS=$([[ $EXIT_CODE -eq 0 ]] && echo "success" || echo "failure")
+matrix_log deployment "${SERVICE}" "${HOST:-all}" "${STATUS}" \
+    --duration "${DURATION}" --details "command=${COMMAND}"
 
 if [[ $EXIT_CODE -eq 0 ]]; then
     echo ""
