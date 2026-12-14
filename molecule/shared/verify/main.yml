@@ -8,6 +8,7 @@
     molecule_nolog: true
     # verify_timestamp set in converge.yml via cacheable fact, fallback provided in tasks
     on_github: "{{ lookup('env', 'IN_GITHUB_CI', default=false) }}"
+    obsidian_collection: solti-podman  # Obsidian notes: folder podman/ in the vault
 
   tasks:
     - name: Look up service user on the target (sets real_user_dir/real_user_uid)
@@ -32,9 +33,10 @@
       become: false
 
     # .....................................................................
-    # Obsidian integration - create run directory
+    # Obsidian integration - create run directory (shared code: molecule/shared/obsidian,
+    # synced from jackaltx/molecule-shared — edit there). Snapshots + diagnostics land in it.
     - name: Setup Obsidian output directory
-      include_tasks: obsidian/setup.yml
+      include_tasks: "{{ project_root }}/molecule/shared/obsidian/setup.yml"
       when: lookup('env', 'OBSIDIAN_ENABLED', default='true') | bool
 
     # .....................................................................
@@ -114,16 +116,6 @@
         label: "Verifying {{ service }} service"
 
     # .......................................................................
-    # Obsidian integration - capture service results
-    - name: Write Obsidian service reports
-      include_tasks: obsidian/service-report.yml
-      loop: "{{ testing_services }}"
-      loop_control:
-        loop_var: service
-        label: "Recording {{ service }} results to Obsidian"
-      when: lookup('env', 'OBSIDIAN_ENABLED', default='true') | bool
-
-    # .......................................................................
     - name: Run post-verify container diagnostics
       ansible.builtin.include_tasks:
         file: "{{ project_root }}/molecule/shared/diagnostics/main.yml"
@@ -149,12 +141,37 @@
         file: report.yml
 
     # .......................................................................
-    # Obsidian integration - write run summary
-    - name: Write Obsidian run summary
-      include_tasks: obsidian/run-summary.yml
-      vars:
-        overall_status: "{{ 'FAILED' if (verification_status.values() | list | select('true') | list | length > 0) else 'PASSED' }}"
+    # Obsidian integration - service notes, run summary, hub notes (shared code)
+    - name: Obsidian notes
       when: lookup('env', 'OBSIDIAN_ENABLED', default='true') | bool
+      block:
+        - name: Obsidian | results in the shared format
+          ansible.builtin.set_fact:
+            verify_results: >-
+              {{ verify_results | default({}) | combine({service: {
+                   'status': 'FAILED' if verification_status[service] | bool else 'PASSED',
+                   'details': lookup('vars', service + '_verify_status', default={})}}) }}
+          loop: "{{ testing_services }}"
+          loop_control:
+            loop_var: service
+
+        - name: Obsidian | find diagnostics files in the run dir
+          delegate_to: localhost
+          ansible.builtin.find:
+            paths: "{{ obsidian_run_dir }}"
+            patterns: "container-diagnostics-*.yml"
+          register: _obsidian_diag
+
+        - name: Obsidian | notes + hub notes
+          ansible.builtin.include_tasks: "{{ project_root }}/molecule/shared/obsidian/notes.yml"
+          vars:
+            obsidian_service_lines: >-
+              {{ dict(testing_services | zip(testing_services | map('regex_replace', '^(.*)$',
+                   '[[' ~ obsidian_link_prefix ~ 'runs/' ~ obsidian_run_timestamp ~ '/\1-verify-snapshot.yml|verify snapshot]]')
+                   | map('split', '\n'))) }}
+            obsidian_extra_links: >-
+              {{ _obsidian_diag.files | map(attribute='path') | map('basename') | sort
+                 | map('regex_replace', '^(.*)$', '{"note": "\1", "label": "\1"}') | map('from_json') | list }}
 
     # .......................................................................
     - name: Final verification check

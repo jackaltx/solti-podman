@@ -1,0 +1,56 @@
+---
+# SHARED — source: jackaltx/molecule-shared/obsidian/. Edit there, then bin/sync-molecule-shared.sh.
+#
+# One note per service: <run_dir>/<svc>-service.md. Write once; runs/*/ is never modified.
+# Inputs: svc, verify_results[svc] = {status: PASSED|FAILED, task?, msg?, details?},
+#         obsidian_run_dir / obsidian_run_timestamp / obsidian_link_prefix (setup.yml),
+#         obsidian_collection, optional obsidian_service_lines[svc] (extra markdown lines).
+
+- name: "Obsidian | {{ svc }} note"
+  vars:
+    _r: "{{ verify_results[svc] | default({'status': 'UNKNOWN'}) }}"
+    _run: "{{ obsidian_link_prefix }}runs/{{ obsidian_run_timestamp }}"
+    _distro_tag: "{{ ansible_distribution | lower | replace(' ', '') }}{{ ansible_distribution_major_version }}"
+  delegate_to: localhost
+  become: false
+  ansible.builtin.copy:
+    dest: "{{ obsidian_run_dir }}/{{ svc }}-service.md"
+    mode: "0644"
+    content: |
+      ---
+      type: service-result
+      collection: {{ obsidian_collection }}
+      service: {{ svc }}
+      status: {{ _r.status }}
+      distribution: {{ ansible_distribution }} {{ ansible_distribution_version }}
+      platform: {{ inventory_hostname }}
+      timestamp: {{ ansible_date_time.iso8601 }}
+      tags:
+        - {{ svc }}
+        - {{ _distro_tag }}
+        - {{ obsidian_collection }}
+      ---
+
+      # {{ svc }} — {{ '✅ PASSED' if _r.status == 'PASSED' else '❌ ' ~ _r.status }}
+
+      [[{{ _run }}/run-summary|← Test run]] | [[{{ obsidian_link_prefix }}{{ svc | capitalize }}-Service|All {{ svc }} tests]]
+
+      - **Collection**: {{ obsidian_collection }}
+      - **Platform**: {{ ansible_distribution }} {{ ansible_distribution_version }} ({{ inventory_hostname }})
+      - **Timestamp**: {{ ansible_date_time.iso8601 }}
+      {% for line in (obsidian_service_lines | default({}))[svc] | default([]) %}
+      - {{ line }}
+      {% endfor %}
+      {% if _r.status != 'PASSED' %}
+
+      ## Failure
+      - **Task**: {{ _r.task | default('?') }}
+      - **Message**: {{ _r.msg | default('') }}
+      {% endif %}
+      {% if _r.details is defined and _r.details %}
+
+      ## Details
+      ```yaml
+      {{ _r.details | to_nice_yaml }}
+      ```
+      {% endif %}

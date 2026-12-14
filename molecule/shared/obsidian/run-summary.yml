@@ -1,0 +1,62 @@
+---
+# SHARED — source: jackaltx/molecule-shared/obsidian/. Edit there, then bin/sync-molecule-shared.sh.
+#
+# The run's entry note: <run_dir>/run-summary.md — overall status and a link per service.
+# Inputs: testing_services, verify_results, setup.yml facts, obsidian_collection,
+#         optional obsidian_run_lines (extra markdown lines), obsidian_extra_links
+#         (list of {note, label}: notes in this run dir, e.g. diagnostics; only list ones written).
+
+- name: Obsidian | run summary
+  vars:
+    _passed: "{{ verify_results | dict2items | selectattr('value.status', 'eq', 'PASSED') | map(attribute='key') | list }}"
+    _failed: "{{ testing_services | reject('in', _passed) | list }}"
+    _overall: "{{ 'PASSED' if _failed | length == 0 else 'FAILED' }}"
+    _run: "{{ obsidian_link_prefix }}runs/{{ obsidian_run_timestamp }}"
+    _distro_tag: "{{ ansible_distribution | lower | replace(' ', '') }}{{ ansible_distribution_major_version }}"
+    _distro: "{{ ansible_distribution }} {{ ansible_distribution_major_version }}"
+    _distro_index: "{{ ansible_distribution | replace(' ', '-') }}-{{ ansible_distribution_major_version }}-Index"
+  delegate_to: localhost
+  become: false
+  ansible.builtin.copy:
+    dest: "{{ obsidian_run_dir }}/run-summary.md"
+    mode: "0644"
+    content: |
+      ---
+      type: test-run
+      collection: {{ obsidian_collection }}
+      distribution: {{ ansible_distribution }} {{ ansible_distribution_version }}
+      platform: {{ inventory_hostname }}
+      timestamp: {{ ansible_date_time.iso8601 }}
+      overall_status: {{ _overall }}
+      services_tested: [{{ testing_services | join(', ') }}]
+      services_failed: [{{ _failed | join(', ') }}]
+      tags:
+        - test-run
+        - {{ _distro_tag }}
+        - {{ obsidian_collection }}
+        - {{ ansible_date_time.date }}
+      ---
+
+      # {{ obsidian_collection }} — {{ ansible_distribution }} {{ ansible_distribution_version }} — {{ '✅ PASSED' if _overall == 'PASSED' else '❌ FAILED' }}
+
+      [[{{ obsidian_link_prefix }}README|← Map of content]] | [[{{ obsidian_link_prefix }}{{ _distro_index }}|All {{ _distro }} runs]]
+
+      - **Date**: {{ ansible_date_time.iso8601 }}
+      - **Platform**: {{ ansible_distribution }} {{ ansible_distribution_version }} ({{ inventory_hostname }})
+      - **Services**: {{ testing_services | join(', ') }}
+      {% for line in obsidian_run_lines | default([]) %}
+      - {{ line }}
+      {% endfor %}
+
+      ## Services
+      {% for s in testing_services %}
+      {% set st = (verify_results[s] | default({'status': 'UNKNOWN'})).status %}
+      - [[{{ _run }}/{{ s }}-service|{{ s }}]]: {{ '✅ PASSED' if st == 'PASSED' else '❌ ' ~ st }}
+      {% endfor %}
+      {% if obsidian_extra_links | default([]) | length > 0 %}
+
+      ## Related
+      {% for l in obsidian_extra_links %}
+      - [[{{ _run }}/{{ l.note }}|{{ l.label }}]]
+      {% endfor %}
+      {% endif %}

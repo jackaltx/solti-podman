@@ -1,0 +1,38 @@
+---
+# SHARED — source: jackaltx/molecule-shared/obsidian/. Edit there, then bin/sync-molecule-shared.sh.
+#
+# Create this run's note directory on the controller: <report_root>/obsidian/runs/<ts>/.
+# Central vault = mount <collection>/verify_output/obsidian on the share's <obsidian_vault_folder>
+# (jacknas2 /mylab_obsidian_data/<folder>); the Obsidian vault shows each collection as a
+# folder. Not mounted (CI, other machines) → the same notes stay local.
+#
+# Inputs: report_root, obsidian_collection (e.g. solti-docker), optional obsidian_vault_folder
+#         (default: collection name without "solti-"). Needs facts.
+# Sets:   obsidian_run_dir, obsidian_run_timestamp, obsidian_link_prefix
+
+- name: Obsidian | set paths
+  vars:
+    _folder: "{{ obsidian_vault_folder | default(obsidian_collection | regex_replace('^solti-', '')) }}"
+  ansible.builtin.set_fact:
+    obsidian_run_timestamp: >-
+      {{ ansible_date_time.date }}-{{ ansible_distribution | lower | replace(' ', '') }}{{ ansible_distribution_major_version
+      }}-{{ ansible_date_time.time | replace(':', '') }}
+    # Wikilinks resolve from the vault root; every collection has a README and <Distro>-Index,
+    # so links carry the collection's folder to stay unambiguous in the shared vault
+    obsidian_link_prefix: "{{ _folder }}/"
+
+- name: Obsidian | set run dir
+  ansible.builtin.set_fact:
+    obsidian_run_dir: "{{ report_root }}/obsidian/runs/{{ obsidian_run_timestamp }}"
+
+- name: Obsidian | create run directory
+  delegate_to: localhost
+  become: false
+  ansible.builtin.file:
+    path: "{{ obsidian_run_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Obsidian | run directory
+  ansible.builtin.debug:
+    msg: "Obsidian notes → {{ obsidian_run_dir }} (links as {{ obsidian_link_prefix }}runs/…)"
