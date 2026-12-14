@@ -21,7 +21,7 @@
   ansible.builtin.command:
     argv:
       - "{{ ansible_playbook_python }}"
-      - "{{ project_root }}/molecule/shared/obsidian/regenerate-indices.py"
+      - "{{ project_root }}/molecule/shared/obsidian/regenerate_indices.py"
       - "{{ report_root }}/obsidian"
       - --collection
       - "{{ obsidian_collection }}"
