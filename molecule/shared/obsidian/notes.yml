@@ -22,7 +22,7 @@
     argv:
       - "{{ ansible_playbook_python }}"
       - "{{ project_root }}/molecule/shared/obsidian/regenerate_indices.py"
-      - "{{ report_root }}/obsidian"
+      - "{{ obsidian_base_dir }}"
       - --collection
       - "{{ obsidian_collection }}"
       - --prefix
