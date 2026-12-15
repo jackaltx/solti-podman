@@ -46,7 +46,7 @@ build_ignore:
   - "run-proxmox-tests.sh"
   - "backup-before-cleanup.sh"
   - "create_symlinks.sh"
-  - "prepare-solti-env.sh"
+  - "*.deprecated"
   - "prompts.txt"
   - "requirements.txt"
   - "solti-venv*"

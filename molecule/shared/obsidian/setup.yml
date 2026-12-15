@@ -1,0 +1,58 @@
+---
+# SHARED — source: jackaltx/molecule-shared/obsidian/. Edit there, then bin/sync-molecule-shared.sh.
+#
+# Create this run's note directory on the controller.
+#   OBSIDIAN_VAULT set and a directory → <vault>/<obsidian_vault_folder>/runs/<ts>/
+#                                        (one mount of the share root, e.g. /opt/obsidian_vault)
+#   otherwise                           → <report_root>/obsidian/runs/<ts>/ (CI, other machines)
+#
+# Inputs: report_root, obsidian_collection (e.g. solti-docker), optional obsidian_vault_folder
+#         (default: collection name without "solti-"). Needs facts.
+# Sets:   obsidian_base_dir, obsidian_run_dir, obsidian_run_timestamp, obsidian_link_prefix
+
+- name: Obsidian | check OBSIDIAN_VAULT
+  delegate_to: localhost
+  become: false
+  ansible.builtin.stat:
+    path: "{{ lookup('env', 'OBSIDIAN_VAULT', default='') or '/nonexistent' }}"
+  register: _obsidian_vault_stat
+
+- name: Obsidian | warn when OBSIDIAN_VAULT is set but not a directory
+  ansible.builtin.debug:
+    msg: >-
+      OBSIDIAN_VAULT={{ lookup('env', 'OBSIDIAN_VAULT') }} is not a directory (not mounted?);
+      writing to {{ report_root }}/obsidian instead
+  when:
+    - lookup('env', 'OBSIDIAN_VAULT', default='') | length > 0
+    - not (_obsidian_vault_stat.stat.isdir | default(false))
+
+- name: Obsidian | set paths
+  vars:
+    _folder: "{{ obsidian_vault_folder | default(obsidian_collection | regex_replace('^solti-', '')) }}"
+    _vault: "{{ _obsidian_vault_stat.stat.isdir | default(false) }}"
+  ansible.builtin.set_fact:
+    obsidian_run_timestamp: >-
+      {{ ansible_date_time.date }}-{{ ansible_distribution | lower | replace(' ', '') }}{{ ansible_distribution_major_version
+      }}-{{ ansible_date_time.time | replace(':', '') }}
+    obsidian_base_dir: >-
+      {{ (lookup('env', 'OBSIDIAN_VAULT') | regex_replace('/$', '') ~ '/' ~ _folder) if _vault
+         else (report_root ~ '/obsidian') }}
+    # Wikilinks resolve from the vault root; every collection has a README and <Distro>-Index,
+    # so links carry the collection's folder to stay unambiguous in the shared vault
+    obsidian_link_prefix: "{{ _folder }}/"
+
+- name: Obsidian | set run dir
+  ansible.builtin.set_fact:
+    obsidian_run_dir: "{{ obsidian_base_dir }}/runs/{{ obsidian_run_timestamp }}"
+
+- name: Obsidian | create run directory
+  delegate_to: localhost
+  become: false
+  ansible.builtin.file:
+    path: "{{ obsidian_run_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Obsidian | run directory
+  ansible.builtin.debug:
+    msg: "Obsidian notes → {{ obsidian_run_dir }} (links as {{ obsidian_link_prefix }}runs/…)"

@@ -1,0 +1,87 @@
+---
+# SHARED — source: jackaltx/molecule-shared/run-record/. Edit there, then bin/sync-molecule-shared.sh.
+#
+# Write this platform's run record: <report_root>/runs/<run_id>/<platform>.json (SCHEMA.md).
+# Call at the end of verify, after every result is in verify_results, before the final fail.
+#
+# Inputs:  run_record_collection (e.g. solti-docker), verify_results
+#          ({name: {status, task?, msg?, details?, kind?, parent?}}), report_root,
+#          optional run_record_kind (default "service"). Needs facts on the platform.
+# Env:     RUN_ID, RUN_STARTED, RUN_RECORD_TOOL, RUN_RECORD_RELEASE (set by the runner script);
+#          CLONE_SLOT, MOLECULE_SCENARIO_NAME, CI / GITHUB_ACTIONS.
+
+- name: Run record | fix run_id once for all platforms
+  when: run_record_id is not defined
+  run_once: true
+  ansible.builtin.set_fact:
+    run_record_id: >-
+      {{ lookup('env', 'RUN_ID', default='') or
+         (run_record_collection ~ '-' ~ now(utc=true, fmt='%Y%m%dT%H%M%SZ') ~ '-' ~ ('%04x' | format(65535 | random))) }}
+
+- name: Run record | start with no results
+  ansible.builtin.set_fact:
+    _run_record_results: {}
+
+# default kind first, so a result's own kind (e.g. capability) wins
+- name: Run record | results with kind
+  ansible.builtin.set_fact:
+    _run_record_results: >-
+      {{ _run_record_results | combine({item.key: {'kind': run_record_kind | default('service')} | combine(item.value)}) }}
+  loop: "{{ verify_results | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Run record | build
+  vars:
+    _failed: "{{ verify_results | dict2items | selectattr('value.status', 'ne', 'PASSED') | list | length > 0 }}"
+  ansible.builtin.set_fact:
+    run_record:
+      schema_version: 1
+      run_id: "{{ run_record_id }}"
+      collection: "{{ run_record_collection }}"
+      platform: "{{ inventory_hostname }}"
+      ts: "{{ now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ') }}"
+      started: "{{ lookup('env', 'RUN_STARTED', default='') or None }}"
+      runner:
+        machine: "{{ lookup('pipe', 'hostname -s') }}"
+        tool: "{{ lookup('env', 'RUN_RECORD_TOOL', default='') or 'molecule' }}"
+        ci: "{{ (lookup('env', 'CI', default='') | length > 0) or (lookup('env', 'GITHUB_ACTIONS', default='') | length > 0) }}"
+      distro:
+        name: "{{ ansible_distribution }}"
+        version: "{{ ansible_distribution_version }}"
+      context:
+        scenario: "{{ lookup('env', 'MOLECULE_SCENARIO_NAME', default='') or None }}"
+        slot: "{{ lookup('env', 'CLONE_SLOT', default='') or None }}"
+        release: "{{ lookup('env', 'RUN_RECORD_RELEASE', default='') or None }}"
+      status: "{{ 'FAILED' if _failed else 'PASSED' }}"
+      results: "{{ _run_record_results }}"
+      attachments: []
+      extensions: {}
+
+- name: Run record | write (temp, then rename)
+  delegate_to: localhost
+  become: false
+  vars:
+    _dir: "{{ report_root }}/runs/{{ run_record_id }}"
+    _file: "{{ report_root }}/runs/{{ run_record_id }}/{{ inventory_hostname }}.json"
+  block:
+    - name: Run record | directory
+      ansible.builtin.file:
+        path: "{{ _dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Run record | temp file
+      ansible.builtin.copy:
+        content: "{{ run_record | to_nice_json(indent=2) }}\n"
+        dest: "{{ _file }}.tmp"
+        mode: "0644"
+
+    - name: Run record | rename into place
+      ansible.builtin.command:
+        argv: [mv, "{{ _file }}.tmp", "{{ _file }}"]
+      changed_when: true
+
+- name: Run record | written
+  ansible.builtin.debug:
+    msg: "Run record → {{ report_root }}/runs/{{ run_record_id }}/{{ inventory_hostname }}.json ({{ run_record.status }})"

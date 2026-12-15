@@ -1,0 +1,74 @@
+---
+# SHARED — source: jackaltx/molecule-shared/obsidian/. Edit there, then bin/sync-molecule-shared.sh.
+#
+# One note per tested subject: <run_dir>/<name>-<kind>.md (kind: service, capability, …).
+# Write once; runs/*/ is never modified.
+# Inputs: svc (the subject's name), verify_results[svc] = {status, kind?, task?, msg?, details?},
+#         obsidian_run_dir / obsidian_run_timestamp / obsidian_link_prefix (setup.yml),
+#         obsidian_collection, optional obsidian_default_kind (default "service"),
+#         optional obsidian_service_lines[svc] (extra markdown lines).
+# details: a dict is shown as YAML, a string as preformatted text, both collapsed.
+
+- name: "Obsidian | {{ svc }} note"
+  vars:
+    _r: "{{ verify_results[svc] | default({'status': 'UNKNOWN'}) }}"
+    _kind: "{{ _r.kind | default(obsidian_default_kind | default('service')) }}"
+    _run: "{{ obsidian_link_prefix }}runs/{{ obsidian_run_timestamp }}"
+    _distro_tag: "{{ ansible_distribution | lower | replace(' ', '') }}{{ ansible_distribution_major_version }}"
+  delegate_to: localhost
+  become: false
+  ansible.builtin.copy:
+    dest: "{{ obsidian_run_dir }}/{{ svc }}-{{ _kind }}.md"
+    mode: "0644"
+    content: |
+      ---
+      type: result
+      collection: {{ obsidian_collection }}
+      name: {{ svc }}
+      kind: {{ _kind }}
+      status: {{ _r.status }}
+      distribution: {{ ansible_distribution }} {{ ansible_distribution_version }}
+      platform: {{ inventory_hostname }}
+      timestamp: {{ ansible_date_time.iso8601 }}
+      tags:
+        - {{ svc }}
+        - {{ _kind }}
+        - {{ _distro_tag }}
+        - {{ obsidian_collection }}
+      ---
+
+      # {{ svc }} ({{ _kind }}) — {{ '✅ PASSED' if _r.status == 'PASSED' else '❌ ' ~ _r.status }}
+
+      [[{{ _run }}/run-summary|← Test run]] | [[{{ obsidian_link_prefix }}{{ svc | capitalize }}-{{ _kind | capitalize }}|All {{ svc }} tests]]
+
+      - **Collection**: {{ obsidian_collection }}
+      - **Platform**: {{ ansible_distribution }} {{ ansible_distribution_version }} ({{ inventory_hostname }})
+      - **Timestamp**: {{ ansible_date_time.iso8601 }}
+      {% for line in (obsidian_service_lines | default({}))[svc] | default([]) %}
+      - {{ line }}
+      {% endfor %}
+      {% if _r.status != 'PASSED' %}
+
+      ## Failure
+      - **Task**: {{ _r.task | default('?') }}
+      - **Message**: {{ _r.msg | default('') }}
+      {% endif %}
+      {% if _r.details is defined and _r.details %}
+
+      ## Details
+
+      <details>
+      <summary>Verify output</summary>
+
+      {% if _r.details is mapping or _r.details is sequence and _r.details is not string %}
+      ```yaml
+      {{ _r.details | to_nice_yaml }}
+      ```
+      {% else %}
+      ```text
+      {{ _r.details }}
+      ```
+      {% endif %}
+
+      </details>
+      {% endif %}

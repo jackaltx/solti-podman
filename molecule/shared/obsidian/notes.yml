@@ -1,0 +1,35 @@
+---
+# SHARED — source: jackaltx/molecule-shared/obsidian/. Edit there, then bin/sync-molecule-shared.sh.
+#
+# Write this run's notes and refresh the collection's hub notes. Call after setup.yml and after
+# every service has been verified (verify_results filled). See ../README.md for the inputs.
+
+- name: Obsidian | service notes
+  ansible.builtin.include_tasks: service-report.yml
+  loop: "{{ testing_services }}"
+  loop_control:
+    loop_var: svc
+
+- name: Obsidian | run summary
+  ansible.builtin.include_tasks: run-summary.yml
+
+# Hub notes (README, index, <Distro>-<major>-Index, <Svc>-Service) are rebuilt from runs/
+- name: Obsidian | regenerate hub notes
+  delegate_to: localhost
+  become: false
+  run_once: true
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ project_root }}/molecule/shared/obsidian/regenerate_indices.py"
+      - "{{ obsidian_base_dir }}"
+      - --collection
+      - "{{ obsidian_collection }}"
+      - --prefix
+      - "{{ obsidian_link_prefix }}"
+  register: _obsidian_indices
+  changed_when: true
+
+- name: Obsidian | hub notes
+  ansible.builtin.debug:
+    msg: "{{ _obsidian_indices.stdout }}"
