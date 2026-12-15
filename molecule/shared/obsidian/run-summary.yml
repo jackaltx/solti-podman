@@ -48,12 +48,12 @@
 
       - **Date**: {{ ansible_date_time.iso8601 }}
       - **Platform**: {{ ansible_distribution }} {{ ansible_distribution_version }} ({{ inventory_hostname }})
-      - **Services**: {{ testing_services | join(', ') }}
+      - **Tested**: {{ testing_services | join(', ') }}
       {% for line in obsidian_run_lines | default([]) %}
       - {{ line }}
       {% endfor %}
 
-      ## Services
+      ## Results
       {% for s in testing_services %}
       {% set st = (verify_results[s] | default({'status': 'UNKNOWN'})).status %}
       - [[{{ _run }}/{{ s }}-{{ _kinds[s] }}|{{ s }}]] ({{ _kinds[s] }}): {{ '✅ PASSED' if st == 'PASSED' else '❌ ' ~ st }}
