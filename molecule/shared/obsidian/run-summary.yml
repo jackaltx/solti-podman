@@ -15,6 +15,10 @@
     _distro_tag: "{{ ansible_distribution | lower | replace(' ', '') }}{{ ansible_distribution_major_version }}"
     _distro: "{{ ansible_distribution }} {{ ansible_distribution_major_version }}"
     _distro_index: "{{ ansible_distribution | replace(' ', '-') }}-{{ ansible_distribution_major_version }}-Index"
+    # name → kind (service, capability, …); notes are <name>-<kind>.md
+    _kinds: >-
+      {{ dict(testing_services | zip(testing_services | map('extract', verify_results)
+           | map(attribute='kind', default=obsidian_default_kind | default('service')))) }}
   delegate_to: localhost
   become: false
   ansible.builtin.copy:
@@ -30,6 +34,7 @@
       overall_status: {{ _overall }}
       services_tested: [{{ testing_services | join(', ') }}]
       services_failed: [{{ _failed | join(', ') }}]
+      result_kinds: {{ _kinds | to_json }}
       tags:
         - test-run
         - {{ _distro_tag }}
@@ -51,7 +56,7 @@
       ## Services
       {% for s in testing_services %}
       {% set st = (verify_results[s] | default({'status': 'UNKNOWN'})).status %}
-      - [[{{ _run }}/{{ s }}-service|{{ s }}]]: {{ '✅ PASSED' if st == 'PASSED' else '❌ ' ~ st }}
+      - [[{{ _run }}/{{ s }}-{{ _kinds[s] }}|{{ s }}]] ({{ _kinds[s] }}): {{ '✅ PASSED' if st == 'PASSED' else '❌ ' ~ st }}
       {% endfor %}
       {% if obsidian_extra_links | default([]) | length > 0 %}
 

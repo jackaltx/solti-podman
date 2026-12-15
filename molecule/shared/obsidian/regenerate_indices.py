@@ -2,8 +2,10 @@
 # SHARED — source: jackaltx/molecule-shared/obsidian/. Edit there, then bin/sync-molecule-shared.sh.
 """Regenerate a collection's Obsidian hub notes from its write-once run records.
 
-Reads   <dir>/runs/*/run-*.md frontmatter (+ <svc>-service.md status when present)
-Writes  <dir>/README.md, index.md, <Distro>-<major>-Index.md, <Svc>-Service.md
+Reads   <dir>/runs/*/run-*.md frontmatter (+ <name>-<kind>.md status when present).
+        Results come from result_kinds ({name: kind}); older notes: capabilities_tested
+        (kind capability) or services_tested (kind service).
+Writes  <dir>/README.md, index.md, <Distro>-<major>-Index.md, <Name>-<Kind>.md
 Removes hub notes (frontmatter type: index) in <dir> that are no longer generated.
 Never touches runs/. Atomic writes (temp + rename) for NFS.
 
@@ -77,6 +79,21 @@ def write(path, content):
     os.replace(tmp, path)
 
 
+def run_results(fm):
+    """[(name, kind)] tested in a run, from its summary note's frontmatter."""
+    kinds = fm.get("result_kinds")
+    if isinstance(kinds, dict) and kinds:
+        return [(str(n), str(k)) for n, k in kinds.items()]
+    return [(n, "capability") for n in as_list(fm.get("capabilities_tested"))] + [
+        (n, "service") for n in as_list(fm.get("services_tested"))
+    ]
+
+
+def hub_name(name, kind):
+    """Hub note stem for a result: 'Logs-Capability', 'Redis-Service'."""
+    return f"{name.capitalize()}-{kind.capitalize()}"
+
+
 def collect_runs(runs_dir):
     """Read every run's summary note; newest first."""
     runs = []
@@ -87,11 +104,11 @@ def collect_runs(runs_dir):
         fm = frontmatter(summaries[0])
         if not fm.get("timestamp"):
             continue
-        services = as_list(fm.get("services_tested"))
+        results = run_results(fm)
         status = str(fm.get("overall_status", "UNKNOWN"))
-        svc_status = {
-            s: str(frontmatter(run_dir / f"{s}-service.md").get("status", status))
-            for s in services
+        res_status = {
+            r: str(frontmatter(run_dir / f"{r[0]}-{r[1]}.md").get("status", status))
+            for r in results
         }
         runs.append(
             {
@@ -101,8 +118,8 @@ def collect_runs(runs_dir):
                 "dist": str(fm.get("distribution", "Unknown")),
                 "key": distro_key(fm.get("distribution", "Unknown")),
                 "status": status,
-                "services": services,
-                "svc_status": svc_status,
+                "results": results,
+                "res_status": res_status,
             }
         )
     runs.sort(key=lambda r: r["ts"], reverse=True)
@@ -136,7 +153,7 @@ class Hubs:
         """One bullet for a run in the chronological and platform indexes."""
         return (
             f"- {icon(run['status'])} {local_time(run['ts'])} — {self.run_link(run)} — "
-            f"{', '.join(run['services'])} — {run['status']}\n"
+            f"{', '.join(n for n, _ in run['results'])} — {run['status']}\n"
         )
 
     def chronological(self, runs):
@@ -153,9 +170,10 @@ class Hubs:
             title = f"{self.collection} — {key.replace('-', ' ')}"
             self.emit(f"{key}-Index.md", "platform", title, body)
 
-    def services(self, by_svc):
-        """<Svc>-Service.md per service, grouped by platform (capitalized, as notes link it)."""
-        for svc, runs in sorted(by_svc.items()):
+    def results(self, by_result):
+        """<Name>-<Kind>.md per result, grouped by platform (capitalized, as notes link it)."""
+        for res, runs in sorted(by_result.items()):
+            name, kind = res
             body = [self.nav, "\n"]
             groups = {}
             for run in runs:
@@ -163,15 +181,15 @@ class Hubs:
             for key, group in sorted(groups.items()):
                 body.append(f"\n## {key.replace('-', ' ')}\n\n")
                 for run in group:
-                    status = run["svc_status"].get(svc, run["status"])
-                    link = f"[[{self.prefix}runs/{run['dir']}/{svc}-service|{run['dist']}]]"
+                    status = run["res_status"].get(res, run["status"])
+                    link = f"[[{self.prefix}runs/{run['dir']}/{name}-{kind}|{run['dist']}]]"
                     body.append(
                         f"- {icon(status)} {local_time(run['ts'])} — {link} — {status}\n"
                     )
-            title = f"{self.collection} — {svc}"
-            self.emit(f"{svc.capitalize()}-Service.md", "service", title, body)
+            title = f"{self.collection} — {name} ({kind})"
+            self.emit(f"{hub_name(name, kind)}.md", kind, title, body)
 
-    def readme(self, runs, by_distro, by_svc):
+    def readme(self, runs, by_distro, by_result):
         """README.md — map of content for the collection."""
         p = self.prefix
         body = [
@@ -191,13 +209,16 @@ class Hubs:
                 f"- [[{p}{key}-Index|{key.replace('-', ' ')}]] — {len(group)} runs, "
                 f"latest {icon(group[0]['status'])}\n"
             )
-        body.append("\n## By service\n\n")
-        for svc, group in sorted(by_svc.items()):
-            status = group[0]["svc_status"].get(svc, group[0]["status"])
-            body.append(
-                f"- [[{p}{svc.capitalize()}-Service|{svc}]] — {len(group)} runs, "
-                f"latest {icon(status)}\n"
-            )
+        for kind in sorted({k for _, k in by_result}):
+            body.append(f"\n## By {kind}\n\n")
+            for res, group in sorted(by_result.items()):
+                if res[1] != kind:
+                    continue
+                status = group[0]["res_status"].get(res, group[0]["status"])
+                body.append(
+                    f"- [[{p}{hub_name(*res)}|{res[0]}]] — {len(group)} runs, "
+                    f"latest {icon(status)}\n"
+                )
         self.emit("README.md", "readme", f"{self.collection} — test runs", body)
 
     def remove_stale(self):
@@ -229,22 +250,22 @@ def main():
         return 0
 
     runs = collect_runs(base / "runs")
-    by_distro, by_svc = {}, {}
+    by_distro, by_result = {}, {}
     for run in runs:
         by_distro.setdefault(run["key"], []).append(run)
-        for svc in run["services"]:
-            by_svc.setdefault(svc, []).append(run)
+        for res in run["results"]:
+            by_result.setdefault(res, []).append(run)
 
     hubs = Hubs(base, args.collection, args.prefix)
     hubs.chronological(runs)
     hubs.platforms(by_distro)
-    hubs.services(by_svc)
-    hubs.readme(runs, by_distro, by_svc)
+    hubs.results(by_result)
+    hubs.readme(runs, by_distro, by_result)
     removed = hubs.remove_stale()
 
     summary = (
         f"{args.collection}: {len(runs)} runs, "
-        f"{len(by_distro)} platforms, {len(by_svc)} services"
+        f"{len(by_distro)} platforms, {len(by_result)} results"
     )
     if removed:
         summary += f"; removed stale: {', '.join(removed)}"
