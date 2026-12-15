@@ -30,7 +30,7 @@ Options:
     -n, --name NAME        Specify test name
                            Default: podman
     -p, --platform PLAT    Specify platform (uut-rocky9, uut-rocky10, or all)
-                           Default: all (runs serially)
+                           Default: all (one run per platform, in turn)
                            uut-rocky9 = Rocky Linux 9
                            uut-rocky10 = Rocky Linux 10
 
@@ -101,6 +101,23 @@ if [ -n "$PLATFORM" ]; then
         echo "Valid platforms are: ${valid_platforms[*]}"
         exit 1
     fi
+fi
+
+# No platform or "all": one molecule run per platform, under one run_id. (molecule reads
+# MOLECULE_PLATFORM_NAME as a platform name, so "all" matched nothing; with none set, both
+# platforms in one run failed in prepare.) Fail at the end if any platform failed.
+if [ -z "$PLATFORM" ] || [ "$PLATFORM" = "all" ]; then
+    RUN_STARTED="${RUN_STARTED:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
+    RUN_ID="${RUN_ID:-solti-podman-$(date -u -d "$RUN_STARTED" +%Y%m%dT%H%M%SZ)-$(od -An -N2 -tx1 /dev/urandom | tr -d ' \n')}"
+    export RUN_ID RUN_STARTED
+    failed=()
+    for plat in uut-rocky9 uut-rocky10; do
+        "$0" -s "$SERVICES" -n "${TEST_NAME}-${plat#uut-}" -p "$plat" || failed+=("$plat")
+    done
+    echo
+    echo "=== All platforms (${RUN_ID}) ==="
+    [ ${#failed[@]} -eq 0 ] && { echo "Status: SUCCESS (uut-rocky9 uut-rocky10)"; exit 0; }
+    echo "Status: FAILED (${failed[*]})"; exit 1
 fi
 
 # Create output directory if it doesn't exist
