@@ -31,7 +31,7 @@ name, then rename). Run status is derived by consumers (FAILED if any platform f
 | `context` | object | `scenario` (molecule), `slot` (clone slot or `null`), `release` (`RUN_RECORD_RELEASE` or `null`) |
 | `status` | string | `PASSED` or `FAILED` for this platform (FAILED if any result failed) |
 | `results` | object | `{<name>: {kind, status, task?, msg?, parent?, details?}}` |
-| `attachments` | list | file names next to this record (none yet in v1) |
+| `attachments` | list | filenames next to this record (none yet in v1) |
 | `extensions` | object | tool-specific blocks, `{<tool>: {...}}`; consumers pass unknown blocks through |
 
 `results.<name>`:
