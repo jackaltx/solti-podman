@@ -66,7 +66,7 @@ jobs:
 
       - name: Run ansible-lint
         # Advisory — strict enforcement is a Galaxy publish gate, not a PR gate.
-        # Incremental cleanup tracked via /lint-fix; ~1800 pre-existing errors.
+        # ~1800 pre-existing lint errors (baseline 2025-11); cleaned up incrementally.
         run: ansible-lint || echo "ansible-lint warnings (not blocking)"
 
   syntax-check:

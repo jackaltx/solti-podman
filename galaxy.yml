@@ -52,7 +52,6 @@ build_ignore:
   - "solti-venv*"
   - "JACKALTX.md"
   - "CLAUDE.md"
-  - ".lint-progress.yml"
   - ".markdownlintrc"
   - ".yamllint"
   - ".ansible-lint"

@@ -61,3 +61,6 @@ ENV/
 
 # Developer architecture notes — stay local, not shipped
 CLAUDE.md
+
+# Claude Code: run from the workspace root; nothing here belongs in this (public) repo
+.claude/
